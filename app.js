@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.4 beta';
+const VERSION = '0.15.5 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -27,7 +27,7 @@ const SUB = {
   qr: '',                     // картинка QR-кода (путь к файлу), если есть
   tg: '',                     // ник в Telegram без @
   wa: '',                     // номер для WhatsApp, только цифры
-  trialDays: 30,
+  trialDays: 3,
   pub: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEhrHIfZAlgDg1cV7unG+No9YgBS15cUqxzTarcsSaT6ZHmYxbpD+xsGGApnrmvspWxIelHEvtUbkJeQ0yMRq8Xw=='
 };
 
@@ -269,7 +269,7 @@ const I = {
 const getShoot = (id) => S.shoots.find((s) => s.id === id);
 const titleOf = (s) => [s.client, s.what].filter(Boolean).join(' · ') || T('Новая съёмка', 'New shoot');
 const durationH = (s) => { const a = mins(s.call), b = mins(s.end); if (a == null || b == null || a === b) return 0; return ((b - a + 1440) % 1440) / 60; };
-const dayKey = (s, t) => { const m = mins(t); if (m == null) return 99999; const c = mins(s.call) ?? 0; return m < c - 120 ? m + 1440 : m; };
+const dayKey = (s, t) => { const m = mins(t); if (m == null) return 99999; const c = mins(s.call) ?? 0; const end = mins(s.end); return m < c && (end != null ? end < c && m <= end : m < c - 120) ? m + 1440 : m; };
 const sortedTiming = (s) => [...s.timing].sort((a, c) => dayKey(s, a.t) - dayKey(s, c.t));
 const isPast = (s) => s.status === 'done' || (s.date && s.date < todayIso());
 const hasMeal = (s) => s.timing.some((x) => /обед|ланч|еда|перекус|lunch|meal|food/i.test(x.w));
@@ -402,7 +402,11 @@ const sw = (label, sub, on, act, arg) => '<button class="switch" role="switch" a
 
 /* ---------- subscription logic ---------- */
 const isPro = () => !!(S.pro && S.pro.until >= todayIso());
-const freeLeft = () => !S.freeUsed;
+const trialEnd = () => S.creationTrialAt + SUB.trialDays * 86400000;
+const freeLeft = () => !S.creationTrialAt || Date.now() < trialEnd();
+function startCreationTrial() {
+  if (!isPro() && !S.creationTrialAt) S.creationTrialAt = Date.now();
+}
 const canCreate = () => isPro() || freeLeft();
 const b64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 async function verifyActivation(code) {
@@ -421,8 +425,12 @@ async function verifyActivation(code) {
 }
 function subStatusText() {
   if (isPro()) return T('Подписка до ', 'Subscribed until ') + fmtDate(S.pro.until, { year: true });
-  if (freeLeft()) return T('Первый проект — бесплатно', 'Your first project is free');
-  return T('Бесплатный проект использован', 'Free project used');
+  if (!S.creationTrialAt) return T('3 дня бесплатно с создания первой съёмки', '3 days free starting with your first shoot');
+  if (freeLeft()) {
+    const end = new Date(trialEnd()).toLocaleString(L() === 'ru' ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return T('Создание бесплатно до ', 'Create shoots free until ') + end;
+  }
+  return T('Пробный период закончился', 'Your trial has ended');
 }
 function vPro() {
   const msg = T('Привет! Подписка SET оплачена. Мой код: ', 'Hi! I paid for SET. My code: ') + S.deviceId + (S.profile.phone ? T(', телефон: ', ', phone: ') + S.profile.phone : '') + (S.profile.name ? ' (' + S.profile.name + ')' : '');
@@ -491,16 +499,16 @@ function notifCard(compact) {
 /* ---------- on-set coach: what's now, what's next, nudges ---------- */
 function setClock(s) {
   // returns minutes since day start of the shoot (handles overnight), or null if not shoot day
-  const now = new Date(); const t = todayIso(); const y = isoOf(new Date(Date.now() - 864e5));
+  const now = new Date(); const t = isoOf(now); const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1); const y = isoOf(yesterday);
   const nm = now.getHours() * 60 + now.getMinutes();
-  if (s.date === t) return nm < (mins(s.call) ?? 0) - 120 ? nm + 1440 : nm;
+  if (s.date === t) return nm;
   if (s.date === y && mins(s.end) != null && mins(s.end) < (mins(s.call) ?? 0)) return nm + 1440;
   return null;
 }
 function coach(s) {
   const nowK = setClock(s);
   if (nowK == null) return null;
-  const rows = sortedTiming(s).map((x) => ({ ...x, k: dayKey(s, x.t), k2: x.t2 ? dayKey(s, x.t2) : null }));
+  const rows = sortedTiming(s).filter(x => mins(x.t) != null).map((x) => ({ ...x, k: dayKey(s, x.t), k2: x.t2 ? dayKey(s, x.t2) : null }));
   const callK = mins(s.call) ?? 0; let endK = mins(s.end); if (endK != null && endK <= callK) endK += 1440;
   let cur = null, next = null;
   rows.forEach((r, i) => { const until = r.k2 ?? (rows[i + 1] ? rows[i + 1].k : endK ?? r.k + 60); if (r.k <= nowK && nowK < until) cur = { ...r, until }; });
@@ -532,34 +540,79 @@ function coachTick() {
   const s = getShoot(parts[1]); if (!s) return;
   const c = coach(s);
   if (c) {
-    if (c.next) { const left = c.next.k - c.nowK; const key = s.id + c.next.id;
+    if (c.next) { const left = c.next.k - c.nowK; const key = [s.id, s.date, c.next.id, c.next.t].join(':');
       if (left <= 10 && left > 0 && !fired.has(key + '10')) { fired.add(key + '10'); notify(T('Через ' + left + ' мин', 'In ' + left + ' min'), c.next.t + ' — ' + c.next.w + (c.next.who ? ' (' + c.next.who + ')' : '')); }
-      if (left <= 0 && !fired.has(key + '0')) { fired.add(key + '0'); notify(T('Сейчас', 'Now'), c.next.w); } }
+    }
+    if (c.cur && c.cur.k === c.nowK) {
+      const key = [s.id, s.date, c.cur.id, c.cur.t, 'now'].join(':');
+      if (!fired.has(key)) { fired.add(key); notify(T('Сейчас', 'Now'), c.cur.w); }
+    }
     c.nudges.forEach((n) => { const key = s.id + n.slice(0, 18); if (!fired.has(key)) { fired.add(key); notify(T('Подсказка', 'Heads-up'), n); } });
   }
   if (!ui.sheet && !document.activeElement?.matches?.('input,textarea,select')) render();
 }
-function startCoach() { if (coachTimer) return; coachTimer = setInterval(coachTick, 30000); setTimeout(coachTick, 1500); try { navigator.wakeLock?.request('screen').then((w) => { wakeLock = w; }).catch(() => {}); } catch (e) { /* no wake lock */ } }
-function stopCoach() { if (coachTimer) { clearInterval(coachTimer); coachTimer = null; } try { wakeLock?.release(); } catch (e) { /* ignore */ } wakeLock = null; }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && coachTimer && !wakeLock) { try { navigator.wakeLock?.request('screen').then((w) => { wakeLock = w; }).catch(() => {}); } catch (e) { /* ignore */ } } });
+async function keepScreenAwake() {
+  if (!coachTimer || wakeLock || document.visibilityState !== 'visible') return;
+  try {
+    const lock = await navigator.wakeLock?.request('screen');
+    if (!lock) return;
+    if (!coachTimer || wakeLock) { await lock.release(); return; }
+    wakeLock = lock;
+    lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+  } catch (e) { /* Screen locking is optional. */ }
+}
+function startCoach() {
+  if (coachTimer) return;
+  function tick() {
+    coachTimer = setTimeout(tick, 60000 - Date.now() % 60000);
+    coachTick();
+  }
+  coachTimer = setTimeout(tick, 0);
+  keepScreenAwake();
+}
+function stopCoach() {
+  clearTimeout(coachTimer); coachTimer = null;
+  if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && coachTimer) { coachTick(); keepScreenAwake(); }
+});
 
 /* ========== VIEWS ========== */
 
 /* --- onboarding --- */
+function vTour() {
+  const slides = [
+    ['glow-pink', T('Вся команда', 'Everyone on set'), T('Одна съёмка. Разные роли.', 'One shoot. Many roles.'), T('Продюсер собирает проект, а каждый участник получает свой вызов, адрес и детали по ссылке.', 'The producer plans the shoot. Each person opens their invite to find their call time, location, and details.'), T('Твой вызов', 'Your call time'), '11:00', T('Модель · Студия B, второй этаж', 'Model · Studio B, second floor')],
+    ['glow-lemon', T('Продюсерам и заказчикам', 'Producers and clients'), T('Сколько стоит съёмка?', 'What will the shoot cost?'), T('Собери команду, добавь ставки и резерв. Заказчику можно отправить готовую смету.', 'Add your crew, rates, and contingency. Share the estimate with your client.'), T('Пример сметы', 'Sample estimate'), '55 000 ₽', T('50 000 ₽ на съёмку + 10% резерва', '50,000 ₽ production + 10% contingency')],
+    ['glow-sky', T('Фотографам, операторам и режиссёрам', 'Photographers, camera crew, and directors'), T('Что снимаем дальше?', 'What’s the next shot?'), T('Открой расписание на площадке. Видно, какой блок идёт сейчас, сколько минут осталось и какой образ следующий.', 'Open the on-set schedule to see the current block, time remaining, and next look.'), T('Сейчас в кадре', 'On camera now'), T('Образ 02', 'Look 02'), T('11:20–11:40 · крупные планы', '11:20–11:40 · close-ups')],
+    ['glow-teal', T('Стилистам, моделям и визажистам', 'Stylists, models, and makeup artists'), T('Что подготовить к кадру?', 'What goes into the look?'), T('В карточке образа собраны одежда, макияж и референсы. В личном приглашении — время сбора и просьбы продюсера.', 'Find wardrobe, makeup, and references on the look card. Your invite has your call time and notes from the producer.'), T('Для модели', 'For the model'), T('Чёрные туфли', 'Black heels'), T('Взять с собой на примерку', 'Bring to the fitting')],
+    ['glow-pink', T('Фрилансерам', 'Freelancers'), T('Съёмки и гонорары', 'Shoots and fees'), T('Добавляй смены в календарь, записывай гонорары и отмечай, какие съёмки уже оплачены.', 'Add jobs to your calendar, track fees, and mark the shoots you’ve been paid for.'), T('Пример записи', 'Sample entry'), T('Лукбук', 'Lookbook'), T('1 смена · оплата ожидается', '1 day · payment pending')]
+  ];
+  const n = ui.tourPage || 0, [color, audience, title, description, label, value, detail] = slides[n];
+  const navButton = (action, text, cls) => '<button class="btn ' + cls + '" data-a="' + action + '">' + text + '</button>';
+  return '<main class="screen intro" id="setTour"><header class="top"><span class="logo">set</span><div class="chips">' +
+    chip('Русский', S.lang === 'ru', 'lang', 'ru', 'sm') + chip('English', S.lang === 'en', 'lang', 'en', 'sm') + '</div></header>' +
+    '<div class="row between"><span class="kicker">' + audience + '</span><span class="mono small">' + (n + 1) + ' / ' + slides.length + '</span></div>' +
+    '<h1>' + title + '</h1><p>' + description + '</p><section class="card ' + color + '"><span class="kicker">' + label + '</span><h2>' + value + '</h2><span>' + detail +
+    '</span></section><div class="row">' + (n ? navButton('tourBack', T('Назад','Back'), 'soft') : '') +
+    (n === slides.length - 1 ? navButton('endTour', T('Открыть SET','Open SET'), 'grow') : navButton('tourNext', T('Дальше','Next'), 'grow')) +
+    '</div>' + (n < slides.length - 1 ? navButton('endTour', T('Пропустить','Skip'), 'ghost') : '') + '</main>';
+}
+let tourTouch;
+document.addEventListener('touchstart', ev => {
+  tourTouch = ev.target.closest('#setTour') && ev.touches.length === 1 ? ev.touches[0] : null;
+}, { passive: true });
+document.addEventListener('touchend', ev => {
+  if (!tourTouch || !ev.target.closest('#setTour')) return;
+  const dx = ev.changedTouches[0].clientX - tourTouch.clientX;
+  const dy = ev.changedTouches[0].clientY - tourTouch.clientY;
+  tourTouch = null;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) (dx < 0 ? A.tourNext : A.tourBack)();
+}, { passive: true });
+
 function vWelcome() {
   const p = S.profile;
-  if (!p.onboarded && !p.introSeen) {
-    const language = chip('Русский', S.lang === 'ru', 'lang', 'ru', 'sm') + chip('English', S.lang === 'en', 'lang', 'en', 'sm');
-    return '<main class="screen intro"><header class="top"><span class="logo">set</span><div class="chips">' + language + '</div></header>' +
-      '<h1>' + T('Собери свою съёмку', 'Plan your shoot') + '</h1><p>' +
-      T('Собери команду, расписание и смету. SET подготовит для каждого участника приглашение с его временем и адресом.',
-        'Bring your crew, schedule, and budget together. SET turns the details into individual invites with call times and directions.') +
-      '</p><section class="card glow-pink"><span class="kicker">' + T('Пример приглашения', 'Sample invite') +
-      '</span><h2>' + T('Майя, твой сбор в 11:00', 'Maya, your call is at 11:00') +
-      '</h2><span>' + T('Пятница · Студия B, 2-й этаж', 'Friday · Studio B, second floor') +
-      '</span><span class="small">' + T('С собой — чёрные туфли', 'Bring black heels') +
-      '</span></section><button class="btn big" data-a="startIntro">' + T('Начать', 'Get started') + '</button></main>';
-  }
   const o = ui.onb || (ui.onb = { step: 1 });
   const clientOnly = p.roles.length > 0 && !p.ownRole && p.roles.every((r) => CLIENT_ROLES.includes(r));
   const steps = clientOnly ? [1, 4] : [1, 2, 3, 4];
@@ -694,10 +747,10 @@ function vProjects() {
 
 /* --- new shoot --- */
 function vNew() {
-  if (!canCreate()) return '<div class="screen"><div class="top">' + backBtn('#/today') + '<span class="kicker">' + T('Новая съёмка', 'New shoot') + '</span><span style="width:44px"></span></div><h1 class="pad4">' + T('Первый проект<br>был бесплатным', 'Your first project<br>was free') + '</h1><div class="card glow-pink"><span>' + T('Он и все твои съёмки, люди и доход остаются с тобой. Чтобы создать следующий проект, оформи подписку — ', 'It stays with you, along with your people and income. To create the next project, subscribe — ') + money(SUB.price) + T(' ₽ в месяц.', ' ₽ a month.') + '</span><a class="btn" href="#/pro">' + T('Оформить подписку', 'Subscribe') + '</a></div><span class="small muted pad4">' + T('Свою съёмку не через SET можно добавить в календаре бесплатно.', 'You can still log your own shoots in the calendar for free.') + '</span></div>' + nav('');
+  if (!canCreate()) return '<div class="screen"><div class="top">' + backBtn('#/today') + '<span class="kicker">' + T('Новая съёмка', 'New shoot') + '</span><span style="width:44px"></span></div><h1 class="pad4">' + T('Три пробных дня закончились', 'Your three-day trial has ended') + '</h1><div class="card glow-pink"><span>' + T('Твои съёмки, люди и доход остаются с тобой. Чтобы создать следующий проект, оформи подписку — ', 'Your shoots, contacts, and income stay available. To create the next project, subscribe — ') + money(SUB.price) + T(' ₽ в месяц.', ' ₽ a month.') + '</span><a class="btn" href="#/pro">' + T('Оформить подписку', 'Subscribe') + '</a></div><span class="small muted pad4">' + T('Свою съёмку не через SET можно добавить в календаре бесплатно.', 'You can still log your own shoots in the calendar for free.') + '</span></div>' + nav('');
   const n = ui.newKind;
   let h = '<div class="screen has-cta"><div class="top">' + backBtn('#/today') + '<span class="kicker">' + T('Новая съёмка', 'New shoot') + '</span></div>';
-  if (!isPro()) h += '<span class="badge warn" style="align-self:flex-start">' + T('Первый проект — бесплатно', 'Your first project is free') + '</span>';
+  if (!isPro()) h += '<span class="badge warn" style="align-self:flex-start">' + esc(subStatusText()) + '</span>';
   h += '<h1 class="pad4">' + T('Что<br>снимаем?', 'What are<br>we shooting?') + '</h1>' + tip('new');
   Object.keys(KINDS).forEach((k) => {
     const K = KINDS[k];
@@ -906,10 +959,6 @@ function vOnSet(id) {
   const left = looks.filter((l) => !l.done);
   const cur = left[0];
   const now = new Date();
-  const nm = now.getHours() * 60 + now.getMinutes();
-  const tl = sortedTiming(s);
-  const nmK = nm < (mins(s.call) ?? 0) - 120 ? nm + 1440 : nm;
-  const nextT = s.date === todayIso() || s.date === isoOf(new Date(Date.now() - 864e5)) ? tl.find((x) => dayKey(s, x.t) > nmK) : null;
   let h = '<div class="screen dark has-cta" style="margin:0 -0px"><div class="top"><span class="kicker" style="color:#9A968C">' + T('Режим площадки', 'On set') + ' · ' + esc(titleOf(s)) + '</span><a class="iconbtn" href="#/p/' + s.id + '" aria-label="' + T('Выйти', 'Exit') + '">' + I.x + '</a></div>';
   h += '<div class="row between" style="align-items:flex-end"><span class="big-date" style="font-size:84px">' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + '</span><span class="mono small" style="color:#9A968C;padding-bottom:10px">' + (looks.length - left.length) + '/' + looks.length + ' ' + T('образов', 'looks') + '</span></div>';
   h += tip('onset') + notifCard(true);
@@ -1175,6 +1224,7 @@ function vSettings() {
   let h = '<div class="screen"><div class="top">' + backBtn('#/me') + '<span class="kicker">' + T('Настройки', 'Settings') + '</span><span style="width:44px"></span></div><h1 class="pad4">' + T('Настройки', 'Settings') + '</h1>';
   h += '<div class="card"><h3>' + T('Язык', 'Language') + '</h3><div class="chips">' + chip('Русский', S.lang === 'ru', 'lang', 'ru') + chip('English', S.lang === 'en', 'lang', 'en') + '</div></div>';
   h += '<a class="card glow-lemon" href="#/help" style="text-decoration:none;color:inherit"><h3>' + T('Поддержка и вопросы', 'Support & FAQ') + '</h3><span class="small">' + T('Ошибка, идея или непонятно — напиши, ответит живой человек', 'Bug, idea or question — a real person answers') + '</span></a>';
+  h += '<button class="btn soft" data-a="replayTour">' + T('Знакомство с SET', 'Explore SET') + '</button>';
   h += notifCard(false);
   h += '<div class="card tight">' + sw(T('Подсказки-обучалки', 'Coaching tips'), T('короткие подсказки на каждом экране', 'short tips on each screen'), !S.tipsOff, 'toggleTips', '') + '</div>' + (S.seenTips && Object.keys(S.seenTips).length && !S.tipsOff ? '<button class="textbtn" style="align-self:flex-start" data-a="resetTips">' + T('Показать подсказки заново', 'Show tips again') + '</button>' : '');
   h += '<div class="card glow-teal"><h3>' + T('Как поставить на телефон', 'Install on your phone') + '</h3><span class="small">' + T('iPhone: в Safari нажми «Поделиться» → «На экран Домой». Android: в Chrome меню ⋮ → «Добавить на главный экран». SET откроется как приложение и будет работать без интернета.', 'iPhone: in Safari tap Share → Add to Home Screen. Android: Chrome menu ⋮ → Add to Home screen.') + '</span></div>';
@@ -1430,7 +1480,10 @@ const A = {
     save(); closeSheet();
   },
   markTeamSent: () => { const sh = ui.sheet; getShoot(sh.shootId).sentKey = sh.sentKey; save(); closeSheet(); },
-  startIntro: () => { S.profile.introSeen = true; save(); render(); window.scrollTo(0, 0); },
+  tourNext: () => { ui.tourPage = Math.min(4, (ui.tourPage || 0) + 1); render(); },
+  tourBack: () => { ui.tourPage = Math.max(0, (ui.tourPage || 0) - 1); render(); },
+  replayTour: () => { ui.replayTour = true; ui.tourPage = 0; render(); },
+  endTour: () => { S.profile.tourSeen = true; ui.replayTour = false; ui.tourPage = 0; save(); render(); },
   go: (el) => { location.hash = el.dataset.x; },
   lang: (el) => { S.lang = el.dataset.x; document.documentElement.lang = S.lang; save(); render(); },
   setUi: (el) => { const [k, v] = el.dataset.x.split('|'); ui[k] = v; render(); },
@@ -1452,11 +1505,12 @@ const A = {
   editProfile: () => { ui.onb = { step: 1 }; location.hash = '#/welcome'; },
   demo: () => { loadDemo(); toast(T('Пример добавлен', 'Example added')); location.hash = '#/today'; render(); },
   createShoot: () => {
+    if (!canCreate()) { location.hash = '#/pro'; return; }
     const k = ui.newKind; if (!k) return;
     const s = newShoot(k, { client: $('#nfClient')?.value.trim() || '', what: $('#nfWhat')?.value.trim() || '', date: $('#nfDate')?.value || '' });
     const call = normTime($('#nfCall')?.value); if (call) s.call = call;
     if (k === 'custom' && ui.newMods) s.modules = { ...ui.newMods };
-    if (!isPro()) S.freeUsed = true;
+    startCreationTrial();
     S.shoots.push(s); save(); ui.newKind = null; ui.newMods = null; location.hash = '#/p/' + s.id;
   },
   toggleNewMod: (el) => { ui.newMods[el.dataset.x] = !ui.newMods[el.dataset.x]; render(); },
@@ -1593,7 +1647,7 @@ const A = {
   finishShoot: (el) => { const s = getShoot(el.dataset.s); s.status = 'done'; if (!s.date) s.date = todayIso(); save(); toast(T('Съёмка в архиве и в доходе', 'Moved to archive and income')); location.hash = '#/me'; },
   reopen: (el) => { const s = getShoot(el.dataset.s); s.status = 'plan'; save(); render(); },
   shootMenu: (el) => { ui.sheet = { type: 'menu', s: el.dataset.s }; render(); },
-  dupShoot: () => { if (!canCreate()) { ui.sheet = null; location.hash = '#/pro'; return; } const s = getShoot(ui.sheet.s); const c = JSON.parse(JSON.stringify(s)); c.id = uid(); c.date = ''; c.status = 'plan'; c.what = (c.what || '') + T(' (копия)', ' (copy)'); c.team.forEach((m) => { m.id = uid(); m.status = ''; m.paid = false; }); c.looks.forEach((l) => { l.id = uid(); l.done = false; }); c.checklist.forEach((x) => { x.id = uid(); x.done = false; }); c.my = { ...c.my, paid: false, check: false, fee: '' }; delete c.demo; if (!isPro()) S.freeUsed = true; S.shoots.push(c); ui.sheet = null; save(); location.hash = '#/p/' + c.id; },
+  dupShoot: () => { if (!canCreate()) { ui.sheet = null; location.hash = '#/pro'; return; } const s = getShoot(ui.sheet.s); const c = JSON.parse(JSON.stringify(s)); c.id = uid(); c.date = ''; c.status = 'plan'; c.what = (c.what || '') + T(' (копия)', ' (copy)'); c.team.forEach((m) => { m.id = uid(); m.status = ''; m.paid = false; }); c.looks.forEach((l) => { l.id = uid(); l.done = false; }); c.checklist.forEach((x) => { x.id = uid(); x.done = false; }); c.my = { ...c.my, paid: false, check: false, fee: '' }; delete c.demo; startCreationTrial(); S.shoots.push(c); ui.sheet = null; save(); location.hash = '#/p/' + c.id; },
   deleteShoot: async () => { if (!await askConfirm(T('Удалить съёмку целиком?', 'Delete this shoot?'))) return; S.shoots = S.shoots.filter((x) => x.id !== ui.sheet.s); ui.sheet = null; save(); location.hash = '#/projects'; },
   calMove: (el) => { const c = ui.cal; c.m += Number(el.dataset.x); if (c.m < 0) { c.m = 11; c.y--; } if (c.m > 11) { c.m = 0; c.y++; } ui.calSel = null; render(); },
   calPick: (el) => { ui.calSel = el.dataset.x && ui.calSel !== el.dataset.x ? el.dataset.x : null; render(); },
@@ -1624,7 +1678,7 @@ const A = {
     download('set-backup-' + todayIso() + '.json', JSON.stringify({ ...S, media }), 'application/json');
   },
   importJson: () => $('#importFile').click(),
-  wipe: async () => { if (!await askConfirm(T('Точно удалить все съёмки, людей и профиль? Это нельзя отменить.', 'Delete everything? This cannot be undone.'))) return; const keepDev = S.deviceId, keepPro = S.pro; localStorage.removeItem(KEY); S = fresh(); S.deviceId = keepDev; S.pro = keepPro; S.firstRun = todayIso(); S.freeUsed = true; ui.onb = null; location.hash = '#/welcome'; render(); }
+  wipe: async () => { if (!await askConfirm(T('Точно удалить все съёмки, людей и профиль? Это нельзя отменить.', 'Delete everything? This cannot be undone.'))) return; const keepDev = S.deviceId, keepPro = S.pro, trialAt = S.creationTrialAt; localStorage.removeItem(KEY); S = fresh(); S.deviceId = keepDev; S.pro = keepPro; S.firstRun = todayIso(); S.creationTrialAt = trialAt; save(); ui.onb = null; location.hash = '#/welcome'; render(); }
 };
 function closeSheet() { if (ui.sheet && ui.sheet.urls) ui.sheet.urls.forEach((u) => URL.revokeObjectURL(u)); ui.sheet = null; if (location.hash.startsWith('#/own')) location.hash = '#/calendar'; else render(); }
 function pickFiles(multi) { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (multi) i.multiple = true; i.style.display = 'none'; document.body.appendChild(i); i.addEventListener('change', () => { onMediaFiles([...i.files]); i.remove(); }); i.click(); }
@@ -1929,6 +1983,9 @@ function route() {
 let lastHash = '';
 function render() {
   clearTimeout(window._rt);
+  if ((ui.replayTour || !S.profile.tourSeen) && !location.hash.startsWith('#/activate')) {
+    stopCoach(); document.body.style.background = ''; $('#app').innerHTML = vTour(); window.scrollTo(0, 0); return;
+  }
   const parts = route(); if (!parts) return;
   const keep = location.hash === lastHash ? window.scrollY : 0;
   const active = document.activeElement; const activeB = active?.dataset?.b; const selStart = active?.selectionStart;
@@ -2017,14 +2074,13 @@ document.addEventListener('keydown', (ev) => {
 $('#importFile').addEventListener('change', (ev) => {
   const f = ev.target.files[0]; if (!f) return;
   const r = new FileReader();
-  r.onload = async () => { try { const x = JSON.parse(r.result); if (x.v !== 1 || !Array.isArray(x.shoots)) throw new Error('bad'); if (!await askConfirm(T('Заменить текущие данные копией?', 'Replace current data with the backup?'))) return; const media = x.media || {}; delete x.media; S = Object.assign(fresh(), x); S.shoots.forEach(migrate); save(); Object.keys(media).forEach(async (id) => { const b = await (await fetch(media[id])).blob(); await mPut(id, b); }); toast(T('Копия загружена', 'Backup restored')); location.hash = '#/today'; render(); } catch (e) { toast(T('Это не похоже на копию SET', 'This is not a SET backup')); } };
+  r.onload = async () => { try { const x = JSON.parse(r.result); if (x.v !== 1 || !Array.isArray(x.shoots)) throw new Error('bad'); if (!await askConfirm(T('Заменить текущие данные копией?', 'Replace current data with the backup?'))) return; const media = x.media || {}; delete x.media; const starts = [S.creationTrialAt, x.creationTrialAt].filter(v => Number.isFinite(v) && v > 0); S = Object.assign(fresh(), x); S.creationTrialAt = starts.length ? Math.min(...starts) : null; S.shoots.forEach(migrate); save(); Object.keys(media).forEach(async (id) => { const b = await (await fetch(media[id])).blob(); await mPut(id, b); }); toast(T('Копия загружена', 'Backup restored')); location.hash = '#/today'; render(); } catch (e) { toast(T('Это не похоже на копию SET', 'This is not a SET backup')); } };
   r.readAsText(f); ev.target.value = '';
 });
 window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#/own')) ui.sheet = null; render(); });
 if (!S.deviceId) { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; const r = crypto.getRandomValues(new Uint8Array(8)); S.deviceId = [...r].map((x) => a[x % a.length]).join('').replace(/(.{4})/, '$1-'); save(); }
 if (!S.firstRun) { S.firstRun = todayIso(); save(); }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => { if (!p) navigator.storage.persist().catch(() => {}); }).catch(() => {});
-if (S.freeUsed == null) { S.freeUsed = S.shoots.some((x) => x.src === 'set' && !x.demo); save(); }
 document.documentElement.lang = S.lang;
 render();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
