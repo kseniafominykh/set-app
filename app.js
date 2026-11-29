@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.3 beta';
+const VERSION = '0.15.4 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -233,6 +233,10 @@ function migrate(s) {
     s.budget.v2 = true;
   }
   (s.team || []).forEach((m) => { if (!m.pay) m.pay = 'money'; if (!m.unit) m.unit = 'смена'; });
+  for (const line of s.budget.lines || []) {
+    const member = (s.team || []).find(m => m.id === line.mid);
+    if (member?.note && line.desc === member.name + ' · ' + member.note) line.desc = member.name;
+  }
   if (s.my && !s.my.pay) s.my.pay = 'money';
   if (!s.mood) s.mood = [];
   return s;
@@ -451,7 +455,7 @@ const TIPS = {
   project: ['Здесь главное: дата, место, подготовка. Вкладки сверху — мудборд, тайминг, команда, образы, смета. «Отправить команде» собирает всё в одно сообщение.', 'The essentials: date, venue, prep. Tabs above: moodboard, schedule, team, looks, budget. “Send to the team” packs it all into one message.'],
   mood: ['Добавь фото с телефона — команда получит мудборд одной картинкой А4, её же можно распечатать.', 'Add photos from your phone — the team gets the moodboard as one A4 image you can also print.'],
   timing: ['Нажми «⋯» у строки — добавишь «до», «кто» и что идёт параллельно. В режиме площадки SET будет подсказывать по этому таймингу.', 'Tap “⋯” on a row to add “until”, “who” and what runs in parallel. On set, SET will prompt you along this schedule.'],
-  team: ['Отмечай статус: позвали → идёт. «Написать» готовит приглашение с условиями. Ставки видишь только ты.', 'Track status: asked → in. “Message” drafts an invite with terms. Only you see rates.'],
+  team: ['Отмечай статус: позвали → идёт. «Написать» готовит приглашение с условиями. Каждый участник видит свою ставку.', 'Track status: asked → in. “Message” drafts an invite with terms. Each person sees their own rate.'],
   looks: ['В «Настроить» оставь только нужные поля: без мейка — без визажиста. Из образов собираются карточки А4 для площадки.', 'A look = model, outfit, make-up, hair and a photo on one card. On set they queue up in order.'],
   budget: ['Нажми на строку — количество, ставка и форма оплаты: деньги, бартер, сертификат. «Подтянуть команду» перенесёт людей сюда.', 'Tap a line for qty, rate and payment: money, barter, voucher. “Pull in the team” brings people here.'],
   onset: ['Режим площадки: что идёт сейчас, что дальше и образы по очереди. Экран не гаснет. Разреши уведомления — SET напомнит за 10 минут до каждого пункта, пока приложение открыто.', 'On-set mode: what’s now, what’s next and looks in order. The screen stays on. Allow notifications and SET reminds you 10 minutes before each item while the app is open.'],
@@ -503,9 +507,9 @@ function coach(s) {
   next = rows.find((r) => r.k > nowK) || null;
   const nudges = [];
   const elapsed = nowK - callK;
-  if (elapsed >= 300 && !hasMeal(s)) nudges.push(T('Команда работает уже ' + Math.floor(elapsed / 60) + ' ч — пора покормить людей.', 'The crew has worked ' + Math.floor(elapsed / 60) + 'h — time to feed people.'));
+  if (elapsed >= 300 && !hasMeal(s)) nudges.push(T('Прошло пять часов с планового сбора. Команда уже обедала?', 'Five hours since the scheduled call. Has the crew had a meal?'));
   if (endK != null && endK - nowK <= 30 && endK - nowK > 0) nudges.push(T('До конца ' + (endK - nowK) + ' мин — начинайте собирать вещи и свет.', (endK - nowK) + ' min to wrap — start packing clothes and light.'));
-  if (endK != null && nowK > endK) nudges.push(T('Переработка: уже ' + (nowK - endK) + ' мин сверх тайминга. Предупреди команду и заказчика.', 'Overtime: ' + (nowK - endK) + ' min over. Let the crew and client know.'));
+  if (endK != null && nowK > endK) nudges.push(T('Плановое окончание в ' + s.end + '. Съёмка ещё идёт?', 'Scheduled wrap was ' + s.end + '. Still shooting?'));
   // pace of looks across the shooting window
   const shootRows = rows.filter((r) => /съёмк|образ|shoot|look/i.test(r.w) && !/обед|lunch/i.test(r.w));
   if (s.looks.length && shootRows.length) {
@@ -544,6 +548,18 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* --- onboarding --- */
 function vWelcome() {
   const p = S.profile;
+  if (!p.onboarded && !p.introSeen) {
+    const language = chip('Русский', S.lang === 'ru', 'lang', 'ru', 'sm') + chip('English', S.lang === 'en', 'lang', 'en', 'sm');
+    return '<main class="screen intro"><header class="top"><span class="logo">set</span><div class="chips">' + language + '</div></header>' +
+      '<h1>' + T('Собери свою съёмку', 'Plan your shoot') + '</h1><p>' +
+      T('Собери команду, расписание и смету. SET подготовит для каждого участника приглашение с его временем и адресом.',
+        'Bring your crew, schedule, and budget together. SET turns the details into individual invites with call times and directions.') +
+      '</p><section class="card glow-pink"><span class="kicker">' + T('Пример приглашения', 'Sample invite') +
+      '</span><h2>' + T('Майя, твой сбор в 11:00', 'Maya, your call is at 11:00') +
+      '</h2><span>' + T('Пятница · Студия B, 2-й этаж', 'Friday · Studio B, second floor') +
+      '</span><span class="small">' + T('С собой — чёрные туфли', 'Bring black heels') +
+      '</span></section><button class="btn big" data-a="startIntro">' + T('Начать', 'Get started') + '</button></main>';
+  }
   const o = ui.onb || (ui.onb = { step: 1 });
   const clientOnly = p.roles.length > 0 && !p.ownRole && p.roles.every((r) => CLIENT_ROLES.includes(r));
   const steps = clientOnly ? [1, 4] : [1, 2, 3, 4];
@@ -736,7 +752,7 @@ function pMain(s) {
     if (hs.length > 2) h += '<span class="tiny muted pad4">' + T('Ещё ' + (hs.length - 2) + ' — появятся, когда закроешь эти', (hs.length - 2) + ' more after these') + '</span>';
   }
   h += '<div class="card"><div class="grid2">' + field(s.kind === 'personal' ? T('Клиент', 'Client') : T('Бренд / клиент', 'Brand / client'), inp(b + '.client', s.client, { r: true })) + field(T('Что снимаем', 'What'), inp(b + '.what', s.what, { r: true })) + '</div>' +
-    field(T('Дата', 'Date'), inp(b + '.date', s.date, { type: 'date', r: true })) + '<div class="grid2">' + field(T('Сбор', 'Call'), inp(b + '.call', s.call, { type: 'time', r: true })) + field(T('Конец', 'Wrap'), inp(b + '.end', s.end, { type: 'time', r: true })) + '</div>' +
+    field(T('Дата', 'Date'), inp(b + '.date', s.date, { type: 'date', r: true })) + '<div class="grid2">' + field(T('Сбор', 'Call'), '<input class="inp mono" type="time" data-shoot-call="' + esc(s.id) + '" value="' + esc(s.call) + '">') + field(T('Конец', 'Wrap'), inp(b + '.end', s.end, { type: 'time', r: true })) + '</div>' +
     field(T('Место', 'Venue'), inp(b + '.place', s.place, { ph: T('Студия, локация', 'Studio, location') })) + field(T('Адрес', 'Address'), inp(b + '.address', s.address, { ph: T('Улица, дом, как пройти', 'Street, how to get in'), r: true })) + '</div>';
   if (s.checklist.length || true) {
     const dn = s.checklist.filter((c) => c.done).length;
@@ -786,7 +802,7 @@ function pTeam(s) {
   const food = teamFood(s);
   if (food) h += '<div class="hint"><span class="dot"></span><span>' + T('Еда: ', 'Food: ') + esc(food) + '</span></div>';
   h += '<span class="tiny muted pad4">' + T('В каждом приглашении — ссылка на проект: человек сохранит его в своём SET. Поменялся тайминг или адрес — нажми «Отправить команде», и проект обновится у всех, кто откроет новую ссылку.', 'Every invite has a project link the person saves in their SET. Changed something? Tap “Send to the team” and it updates for everyone who opens the new link.') + '</span>';
-  h += '<span class="lock pad4">' + I.lock + T('Ставки видишь только ты. Каждый получает только своё.', 'Only you see rates.') + '</span>';
+  h += '<span class="lock pad4">' + I.lock + T('Каждый участник видит свою ставку. Каждый получает только своё.', 'Each person sees their own rate.') + '</span>';
   return h;
 }
 function lookSlot(s, l, key, label) {
@@ -847,6 +863,9 @@ function pBudget(s) {
     (t.barter ? row(T('Бартером и сертификатами', 'In barter and vouchers'), money(t.barter) + ' ₽') : '') +
     (t.refund ? row(T('Закуп с возвратом — нужен до съёмки', 'Refundable purchase — needed upfront'), money(t.refund) + ' ₽') : '') +
     (t.q ? '<span class="badge warn" style="align-self:flex-start">' + T('под вопросом: ', 'open questions: ') + t.q + '</span>' : '') + '</div>';
+  const pending = s.team.filter(m => num(m.rate) && !s.budget.lines.some(line => line.mid === m.id));
+  if (pending.length) h += '<button class="btn soft" data-a="syncTeam" data-s="' + esc(s.id) + '">' +
+    T('Включить ставки команды', 'Include crew rates') + ' · ' + pending.length + '</button>';
   SECTIONS.forEach(([k]) => {
     const ls = s.budget.lines.filter((x) => (x.sec || 'other') === k);
     if (!ls.length) return;
@@ -1027,7 +1046,7 @@ function shareSnapshot(s, memberId) {
       mood: (s.mood || []).filter((x) => x.kind === 'link' && x.url).map((x) => ({ kind: 'link', url: x.url })) } };
 }
 const snapKey = (s) => JSON.stringify(shareSnapshot(s, '').s);
-async function shareLink(s, memberId) { const snap = shareSnapshot(s, memberId); s.sentKey = snapKey(s); save(); return appBase() + '#/join/' + await packJson(snap); }
+async function shareLink(s, memberId) { const snap = shareSnapshot(s, memberId); return appBase() + '#/join/' + await packJson(snap); }
 const LOOK_ROLES = ['stylist', 'mua', 'hair', 'nails', 'stylistassist', 'wardrobe', 'costume', 'tailor', 'grooming', 'sfx', 'photo', 'video', 'dop', 'creative', 'director', 'producer', 'prodassist', 'setdesign', 'props'];
 function guestChanges(o, n, meId) {
   const k = new Set(); const J = (x) => JSON.stringify(x == null ? '' : x);
@@ -1080,7 +1099,7 @@ async function joinFrom(code) {
   let d = null;
   try { d = await unpackJson(code); } catch (e) { d = null; }
   if (!d || d.v !== 1 || !d.s || !d.sid) { toast(T('Ссылка повреждена — попроси прислать её заново', 'This link is broken — ask for a new one')); location.replace('#/today'); return; }
-  if (!S.profile.onboarded) { S.pendingJoin = code; save(); location.replace('#/welcome'); toast(T('Пара слов о себе — и откроем проект', 'Tell us a bit about you — then we open the project')); return; }
+
   const id = importShared(d);
   location.replace('#/p/' + id);
 }
@@ -1090,9 +1109,9 @@ function vGuest(s) {
   let h = '<div class="screen has-cta"><div class="top">' + backBtn('#/projects') + '<span class="kicker">' + T('Тебя позвали', 'You’re on the team') + '</span><span style="width:44px"></span></div>';
   h += '<div class="col pad4" style="gap:6px"><span class="kicker">' + (s.date ? fmtDate(s.date, { wd: true }) + ' · ' + relDay(s.date) : T('дата скоро', 'date tbc')) + dot('when') + '</span><h1 style="font-size:40px">' + esc(titleOf(s)) + '</h1><span class="small muted">' + (from.name ? T('от ', 'from ') + esc(from.name) + ' · ' : '') + T('версия от ', 'version of ') + esc(fmtStamp(g.u)) + '</span></div>';
   if (chg.size) h += '<div class="hint" style="background:rgba(74,130,230,.12)"><span class="ndot" style="margin:5px 0 0"></span><span class="grow">' + T('Проект обновлён' + (g.chgAt ? ' ' + fmtStamp(g.chgAt) : '') + '. То, что касается тебя, отмечено голубой точкой.', 'Project updated' + (g.chgAt ? ' ' + fmtStamp(g.chgAt) : '') + '. What concerns you is marked with a blue dot.') + '</span><button class="btn sm soft" data-a="guestSeen" data-s="' + s.id + '">' + T('Понятно', 'Got it') + '</button></div>';
-  if (me) h += '<div class="card glow-pink" style="gap:8px"><span class="kicker">' + T('твоё', 'yours') + dot('me') + '</span><h2>' + esc(roleName(me.role) || T('в команде', 'on the team')) + '</h2><span class="small">' + T('сбор ', 'call ') + '<b class="mono">' + esc(me.call || s.call || '—') + '</b>' + (memberPayText(me) && (me.rate || me.barter || me.pay === 'tfp') ? ' · ' + esc(memberPayText(me)) : '') + '</span>' + (me.note ? '<span class="small">' + esc(me.note) + '</span>' : '') + '</div>';
+  if (me) h += '<div class="card glow-pink" style="gap:8px"><span class="kicker">' + T('Твой сбор', 'Your call time') + dot('me') + '</span><h2 class="mono">' + esc(me.call || s.call || '—') + '</h2><span class="small">' + esc(roleName(me.role) || T('в команде', 'on the team')) + (memberPayText(me) && (me.rate || me.barter || me.pay === 'tfp') ? ' · ' + esc(memberPayText(me)) : '') + '</span>' + (me.note ? '<span class="small">' + esc(me.note) + '</span>' : '') + '</div>';
   const addr = [s.place, s.address].filter(Boolean).join(', ');
-  h += '<div class="card" style="gap:10px"><div class="row between"><span class="small muted">' + T('Сбор', 'Call') + dot('when') + '</span><b class="mono">' + esc(s.call || '—') + '</b></div>' + (s.end ? '<div class="row between"><span class="small muted">' + T('Конец', 'Wrap') + '</span><b class="mono">' + esc(s.end) + '</b></div>' : '') +
+  h += '<div class="card" style="gap:10px"><div class="row between"><span class="small muted">' + T('Общий сбор', 'General call') + dot('when') + '</span><b class="mono">' + esc(s.call || '—') + '</b></div>' + (s.end ? '<div class="row between"><span class="small muted">' + T('Конец', 'Wrap') + '</span><b class="mono">' + esc(s.end) + '</b></div>' : '') +
     (addr ? '<div class="col" style="gap:6px"><span class="small muted">' + T('Где', 'Where') + dot('where') + '</span><span>' + esc(addr) + '</span><a class="btn soft sm" style="align-self:flex-start" target="_blank" rel="noopener" href="https://yandex.ru/maps/?text=' + encodeURIComponent(addr) + '">' + T('Открыть на карте', 'Open map') + '</a></div>' : '') + '</div>';
   if (s.timing && s.timing.length) h += '<h3 class="pad4">' + T('Тайминг', 'Schedule') + dot('timing') + '</h3><div class="card tight">' + sortedTiming(s).map((x) => '<div class="li" style="align-items:flex-start"><span class="mono small" style="min-width:96px">' + esc(x.t) + (x.t2 ? '–' + esc(x.t2) : '') + '</span><span class="grow"><b style="font-weight:600">' + esc(x.w || '') + dot('t:' + x.id) + '</b>' + (x.who || x.det ? '<br><span class="tiny muted">' + esc([x.who, x.det].filter(Boolean).join(' · ')) + '</span>' : '') + '</span></div>').join('') + '</div>';
   if (s.looks && s.looks.length) h += '<h3 class="pad4">' + T('Образы', 'Looks') + dot('looks') + '</h3>' + s.looks.map((l, i) => '<div class="card ' + (i % 2 ? 'glow-sky' : 'glow-pink') + '" style="gap:6px"><span class="look-num">' + T('Образ', 'Look') + ' ' + pad(i + 1) + (l.done ? ' · ' + T('снят', 'shot') : '') + dot('l:' + l.id) + '</span>' + (l.name ? '<b>' + esc(l.name) + '</b>' : '') + [[T('модель', 'model'), l.model], [T('одежда', 'outfit'), l.clothes], [T('мейк', 'make-up'), l.makeup], [T('волосы', 'hair'), l.hair], [T('визажист', 'MUA'), l.mua], [T('референс', 'ref'), l.ref]].filter((r) => r[1]).map((r) => '<span class="small"><span class="muted">' + r[0] + ':</span> ' + esc(r[1]) + '</span>').join('') + '</div>').join('');
@@ -1172,10 +1191,20 @@ function vNotFound() { return '<div class="screen"><div class="top">' + backBtn(
 function vSheet() {
   const sh = ui.sheet; if (!sh) return '';
   let h = '<div class="sheet-bg" data-a="closeSheet" data-self="1"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>';
+  if (sh.type === 'shift') {
+    h += '<h2>' + T('Перенести время?', 'Shift the schedule?') + '</h2><b class="mono">' + esc(sh.old) + ' → ' + esc(sh.next) + '</b>';
+    for (const [i, item] of sh.items.entries()) {
+      h += '<label class="row"><input type="checkbox" data-shift="' + i + '" checked><span class="grow">' +
+        esc(item.label) + '</span><span class="mono small">' + esc(item.before) + ' → ' + esc(item.after) + '</span></label>';
+    }
+    h += '<button class="btn" data-a="applyShift">' + T('Сохранить', 'Save changes') +
+      '</button><button class="btn soft" data-a="closeSheet">' + T('Отмена', 'Cancel') + '</button>';
+  }
   if (sh.type === 'share') {
     h += '<div class="row between"><h2>' + esc(sh.title) + '</h2><button class="iconbtn" data-a="closeSheet" aria-label="' + T('Закрыть', 'Close') + '">' + I.x + '</button></div><textarea class="inp" id="shareText" style="min-height:200px;font-size:14px">' + esc(sh.text) + '</textarea>' +
       '<div class="grid2"><button class="btn" data-a="shareTo" data-x="tg">Telegram</button><button class="btn" data-a="shareTo" data-x="wa">WhatsApp</button></div><div class="grid2"><button class="btn soft" data-a="shareTo" data-x="copy">' + T('Скопировать', 'Copy') + '</button>' + (navigator.share ? '<button class="btn soft" data-a="shareTo" data-x="native">' + T('Ещё…', 'More…') + '</button>' : '') + '</div><span class="tiny muted">' + T('Текст можно поправить перед отправкой', 'You can edit the text before sending') + '</span>';
   }
+  if (sh.sentKey) h += '<button class="btn soft" data-a="markTeamSent">' + T('Отметить как отправленное', 'Mark as sent') + '</button>';
   if (sh.type === 'member') {
     const s = getShoot(sh.s); const m = sh.data;
     h += '<div class="row between"><h2>' + (sh.isNew ? T('Новый человек', 'New person') : T('В команде', 'Team member')) + '</h2><button class="iconbtn" data-a="closeSheet" aria-label="' + T('Закрыть', 'Close') + '">' + I.x + '</button></div>' +
@@ -1184,7 +1213,7 @@ function vSheet() {
       '<div class="col"><span class="tiny muted">' + T('Как платим', 'Payment') + '</span><div class="chips">' + ['money', 'barter', 'cert', 'mix', 'tfp', 'client'].map((k) => '<button class="chip sm" data-a="memberPay" data-x="' + k + '" aria-pressed="' + ((m.pay || 'money') === k) + '">' + esc(payName(k)) + '</button>').join('') + '</div></div>' +
       (['money', 'mix'].includes(m.pay || 'money') ? '<div class="grid2">' + field(T('Ставка, ₽', 'Rate'), '<input class="inp mono" inputmode="numeric" id="mRate" value="' + esc(m.rate) + '">') + field(T('За', 'Per'), '<select class="inp" id="mUnit">' + UNITS.map((u) => '<option value="' + u[0] + '"' + ((m.unit || 'смена') === u[0] ? ' selected' : '') + '>' + esc(L() === 'en' ? u[1] : u[0]) + '</option>').join('') + '</select>') + '</div>' : '') +
       (['barter', 'cert', 'mix'].includes(m.pay) ? field(T('Бартер / сертификат: на сколько, ₽', 'Barter / voucher value'), '<input class="inp mono" inputmode="numeric" id="mBarter" value="' + esc(m.barter || '') + '">') : '') +
-      field(T('Заметка', 'Note'), '<input class="inp" id="mNote" value="' + esc(m.note || '') + '" placeholder="' + T('монтаж входит, привозит свой свет…', 'editing included, brings own light…') + '">') +
+      field(T('Для участника', 'Note for this person'), '<input class="inp" id="mNote" value="' + esc(m.note || '') + '" placeholder="' + T('монтаж входит, привозит свой свет…', 'editing included, brings own light…') + '">') +
       (sh.isNew ? field(T('Телефон', 'Phone'), phoneInp({ id: 'mPhone' }, sh.phone)) + '<div class="grid2">' + field('Telegram', '<input class="inp" id="mTg" data-tg="1" autocapitalize="off" placeholder="@nick" value="' + esc(sh.tg || '') + '">') + field('Instagram', '<input class="inp" id="mInsta" placeholder="@" value="' + esc(sh.insta || '') + '">') + '</div>' : '') +
       '<button class="btn big" data-a="saveMember">' + T('Сохранить', 'Save') + '</button>' + (!sh.isNew ? '<button class="btn danger" data-a="removeMember">' + T('Убрать из проекта', 'Remove from project') + '</button>' : '');
   }
@@ -1391,6 +1420,17 @@ async function drawRecap(cv, d, o) {
 
 /* ---------- actions ---------- */
 const A = {
+  applyShift: () => {
+    const sh = ui.sheet;
+    getShoot(sh.s).call = sh.next;
+    for (const box of document.querySelectorAll('[data-shift]:checked')) {
+      const item = sh.items[Number(box.dataset.shift)];
+      item.target[item.key] = item.after;
+    }
+    save(); closeSheet();
+  },
+  markTeamSent: () => { const sh = ui.sheet; getShoot(sh.shootId).sentKey = sh.sentKey; save(); closeSheet(); },
+  startIntro: () => { S.profile.introSeen = true; save(); render(); window.scrollTo(0, 0); },
   go: (el) => { location.hash = el.dataset.x; },
   lang: (el) => { S.lang = el.dataset.x; document.documentElement.lang = S.lang; save(); render(); },
   setUi: (el) => { const [k, v] = el.dataset.x.split('|'); ui[k] = v; render(); },
@@ -1402,7 +1442,7 @@ const A = {
   onbNext: () => {
     const p = S.profile; const o = ui.onb;
     if (o.step === 1 && !p.name.trim()) { toast(T('Напиши, как тебя зовут', 'Tell us your name')); $('[data-b="profile.name"]')?.focus(); return; }
-    if (o.step === 1 && String(p.phone || '').replace(/\D/g, '').length < 10) { toast(T('Укажи номер телефона', 'Add your phone number')); $('input[type=tel][data-ph="profile.phone"]')?.focus(); return; }
+    if (o.step === 1 && p.phone && String(p.phone || '').replace(/\D/g, '').length < 10) { toast(T('Укажи номер телефона', 'Add your phone number')); $('input[type=tel][data-ph="profile.phone"]')?.focus(); return; }
     if (o.step === 1 && !p.roles.length && !p.ownRole.trim()) { toast(T('Выбери хотя бы одну роль', 'Pick at least one role')); return; }
     const clientOnly = p.roles.length > 0 && !p.ownRole && p.roles.every((r) => CLIENT_ROLES.includes(r));
     o.step = clientOnly && o.step === 1 ? 4 : o.step + 1; window.scrollTo(0, 0); render();
@@ -1429,9 +1469,9 @@ const A = {
   addTiming: (el) => { const s = getShoot(el.dataset.s); const all = sortedTiming(s); const last = all[all.length - 1]; s.timing.push({ id: uid(), t: last && last.t2 ? last.t2 : '', w: '' }); save(); render(); },
   addLunch: (el) => { const s = getShoot(el.dataset.s); const a = mins(s.call) ?? 600; const d = durationH(s) * 60 || 480; const m = (Math.round((a + d / 2) / 30) * 30) % 1440; s.timing.push({ id: uid(), t: pad(Math.floor(m / 60)) + ':' + pad(m % 60), w: T('Обед для команды', 'Team lunch') }); const f = teamFood(s); save(); toast(T('Обед добавлен в тайминг', 'Lunch added') + (f ? ' · ' + f : '')); render(); },
   tab: (el) => { location.hash = '#/p/' + el.dataset.s + '/' + (el.dataset.x || 'main'); },
-  shareTeam: async (el) => { const s = getShoot(el.dataset.s); const link = await shareLink(s, ''); shareSheet(T('Команде', 'To the team'), teamText(s) + '\n\n' + T('Проект целиком — открой и сохрани у себя в SET:', 'The whole project — save it in SET:') + '\n' + link); },
+  shareTeam: async (el) => { const s = getShoot(el.dataset.s); const link = await shareLink(s, ''); const key = snapKey(s); shareSheet(T('Команде', 'To the team'), teamText(s) + '\n\n' + T('Проект целиком — открой и сохрани у себя в SET:', 'The whole project — save it in SET:') + '\n' + link); Object.assign(ui.sheet, { shootId: s.id, sentKey: key }); render(); },
   shareClientGuide: (el) => { const s = getShoot(el.dataset.s); const c = s.checklist.find((x) => /памятка|guide/i.test(x.text)); if (c) { c.done = true; save(); } shareSheet(T('Памятка клиенту', 'Client guide'), guideText(s)); },
-  invitePerson: async (el) => { const s = getShoot(el.dataset.s); const m = s.team.find((x) => x.id === el.dataset.x); if (!m.status) { m.status = 'asked'; save(); } const link = await shareLink(s, m.id); ui.sheet = { type: 'share', title: m.name, text: personText(s, m) + '\n\n' + T('Тайминг, адрес и твой образ — в SET:', 'Schedule, address and your look — in SET:') + '\n' + link, phone: S.people.find((p) => p.id === m.pid)?.phone }; render(); },
+  invitePerson: async (el) => { const s = getShoot(el.dataset.s); const m = s.team.find((x) => x.id === el.dataset.x); const link = await shareLink(s, m.id); ui.sheet = { type: 'share', title: m.name, text: personText(s, m) + '\n\n' + T('Тайминг, адрес и твой образ — в SET:', 'Schedule, address and your look — in SET:') + '\n' + link, phone: S.people.find((p) => p.id === m.pid)?.phone }; render(); },
   pasteJoin: () => { const v = ($('#joinPaste')?.value || '').trim(); const i = v.indexOf('#/join/'); if (i < 0) { toast(T('Это не ссылка на проект SET', 'This is not a SET project link')); return; } joinFrom(v.slice(i + 7)); },
   guestSeen: (el) => { const s = getShoot(el.dataset.s); if (s && s.guest) { s.guest.chg = []; save(); render(); } },
   guestDelete: async (el) => { if (!await askConfirm(T('Убрать этот проект у себя? У продюсера он останется.', 'Remove this project from your SET? The producer keeps it.'))) return; S.shoots = S.shoots.filter((x) => x.id !== el.dataset.s); save(); location.hash = '#/projects'; },
@@ -1524,7 +1564,7 @@ const A = {
     const s = getShoot(el.dataset.s); let n = 0;
     s.team.forEach((m) => {
       const pay = m.pay === 'tfp' ? 'barter' : (m.pay || 'money');
-      const data = { sec: m.role === 'model' ? 'models' : 'team', label: roleName(m.role), desc: m.name + (m.note ? ' · ' + m.note : ''), qty: '1', unit: m.unit || 'смена', rate: m.rate || '', pay, barter: m.barter || '' };
+      const data = { sec: m.role === 'model' ? 'models' : 'team', label: roleName(m.role), desc: m.name, qty: '1', unit: m.unit || 'смена', rate: m.rate || '', pay, barter: m.barter || '' };
       const ex = s.budget.lines.find((y) => y.mid === m.id) || s.budget.lines.find((y) => !y.mid && y.sec === data.sec && !num(y.rate) && !num(y.barter) && (y.label || '').toLowerCase() === data.label.toLowerCase());
       if (ex) Object.assign(ex, data, { mid: m.id }); else { s.budget.lines.push({ id: uid(), q: false, mid: m.id, ...data }); n++; }
     });
@@ -1882,7 +1922,8 @@ function loadDemo() {
 function route() {
   const h = location.hash || '#/today';
   const parts = h.replace(/^#\/?/, '').split('/');
-  if (!S.profile.onboarded && parts[0] !== 'welcome' && parts[0] !== 'activate' && parts[0] !== 'join') { location.replace('#/welcome'); return null; }
+  const guestView = parts[0] === 'p' && getShoot(parts[1])?.src === 'guest';
+  if (!guestView && !S.profile.onboarded && parts[0] !== 'welcome' && parts[0] !== 'activate' && parts[0] !== 'join') { location.replace('#/welcome'); return null; }
   return parts;
 }
 let lastHash = '';
@@ -1938,6 +1979,30 @@ document.addEventListener('input', (ev) => {
 document.addEventListener('change', (ev) => {
   const el = ev.target;
   if (el.dataset.ph) { syncPhone(el, true); return; }
+  if (el.dataset.shootCall) {
+    const shoot = getShoot(el.dataset.shootCall);
+    const old = shoot.call, next = el.value;
+    const items = [];
+    if (old === next) return;
+    if (mins(old) != null && mins(next) != null) {
+      const delta = mins(next) - mins(old);
+      function add(target, key, label) {
+        const start = mins(target[key]);
+        if (start == null) return;
+        const shifted = (start + delta + 1440) % 1440;
+        items.push({ target, key, label, before: target[key], after: pad(Math.floor(shifted / 60)) + ':' + pad(shifted % 60) });
+      }
+      add(shoot, 'end', T('Конец', 'Wrap'));
+      for (const m of shoot.team) add(m, 'call', m.name);
+      for (const row of shoot.timing) {
+        add(row, 't', row.w || T('Начало блока', 'Start of block'));
+        add(row, 't2', (row.w || T('Блок', 'Block')) + T(' · конец', ' · end'));
+      }
+    }
+    if (items.length) ui.sheet = { type: 'shift', s: shoot.id, old, next, items };
+    else { shoot.call = next; save(); }
+    render(); return;
+  }
   if (el.type === 'tel' && el.value) el.value = fmtPhone(el.value);
   if (el.dataset.tg && el.value) el.value = tgNick(el.value);
   if (el.dataset.time) el.value = normTime(el.value);
