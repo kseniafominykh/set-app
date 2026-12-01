@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.12 beta';
+const VERSION = '0.15.13 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -352,15 +352,14 @@ function teamText(s) {
   if (s.timing.length) { lines.push(''); lines.push(T('Тайминг', 'Schedule') + ':'); sortedTiming(s).forEach((x) => lines.push(x.t + (x.t2 ? '–' + x.t2 : '') + ' — ' + x.w + (x.who ? ' (' + x.who + ')' : '') + (x.det ? '. ' + x.det : ''))); }
   if (s.team.length) { lines.push(''); lines.push(T('Команда', 'Team') + ':'); s.team.forEach((m) => lines.push(m.name + ' — ' + roleName(m.role) + (m.call ? ', ' + T('сбор', 'call') + ' ' + m.call : ''))); }
   if (s.modules.looks && s.looks.length) { lines.push(''); lines.push(T('Образы', 'Looks') + ':'); s.looks.forEach((l, i) => lines.push(pad(i + 1) + ' ' + (l.name || '') + (l.model ? ' — ' + l.model : '') + (l.mua ? ', ' + T('мейк', 'MUA') + ': ' + l.mua : ''))); }
-  const food = teamFood(s); if (food) { lines.push(''); lines.push(T('Еда', 'Food') + ': ' + food); }
   lines.push(''); lines.push(T('Собрано в SET', 'Made with SET'));
   return lines.join('\n');
 }
-function personText(s, m, update) {
+function personText(s, m, update, includeTerms) {
   const name = (m.name || '').trim().split(/\s+/)[0];
   const time = m.call || s.call;
   const place = [s.place, s.address].filter(Boolean).join(', ');
-  const terms = memberPayText(m);
+  const terms = includeTerms ? memberPayText(m) : '';
   const greeting = name ? T(name + ', привет!', 'Hi ' + name + '!') : T('Привет!', 'Hey!');
   const lead = update
     ? T('Изменились детали съёмки «' + titleOf(s) + '».', 'A quick update for “' + titleOf(s) + '”.')
@@ -630,26 +629,16 @@ function vTour() {
       T('Здесь можно вести календарь съёмок, следить за гонорарами и собирать команду.',
         'Keep track of shoots and fees, and plan shoots with your crew. Here’s a quick look around.'),
       T('Пример записи', 'Sample entry'), T('Пятница · лукбук', 'Friday · lookbook'), T('Студия B · Гонорар 25 000 ₽', 'Studio B · 25,000 ₽ fee')],
-    ['glow-teal', T('Календарь и гонорары', 'Calendar and fees'), T('Смены и гонорары', 'When’s the shoot? Who still owes you?'),
-      T('Запиши дату съёмки и гонорар. В календаре будет видно, какие дни заняты, а в гонорарах — за какие смены тебе уже заплатили.',
-        'Add a shoot even if you booked it in a chat. Log the fee and mark it paid when the money comes in.'),
-      T('Пятница · лукбук', 'Friday · lookbook'), T('25 000 ₽', '25,000 ₽'),
-      T('Жду гонорар', 'Awaiting payment · saved to calendar')],
     ['glow-lemon', T('Для организатора съёмки', 'For the shoot organizer'), T('Как собрать команду', 'Crew, estimate, and call sheet'),
       T('Добавь команду и гонорары. Заказчику можно отправить смету, а участникам — адрес и время сбора.',
         'Add your crew and their rates. Share the estimate with your client and the call sheet with the crew.'),
       T('Смета на лукбук', 'Lookbook estimate'), T('55 000 ₽', '55,000 ₽'),
       T('Гонорары команды, аренда студии и резерв', 'Crew fees, studio rental, and contingency')],
-    ['glow-sky', T('Для команды на площадке', 'For the crew on set'), T('Что снимаем дальше?', 'What are we shooting next?'),
-      T('Открой расписание на площадке. Видно, что снимаете сейчас, сколько времени осталось и что дальше.',
-        'Open the schedule on set to see what’s shooting now, how much time is left, and what’s coming up.'),
-      T('По расписанию сейчас', 'On the schedule now'), T('Второй образ', 'Look two'),
-      T('11:20–11:40 · крупные планы', '11:20–11:40 · close-ups')],
-    ['glow-pink', T('Для всех, кого позвали на съёмку', 'For everyone invited to a shoot'), T('Личное приглашение', 'Your own invite'),
-      T('По ссылке сразу видно, во сколько тебе быть на площадке, куда ехать и что взять. Там же — расписание и ссылки на референсы.',
-        'Open the link to find your call time, where to go, and what to bring. The schedule and reference links are there too.'),
-      T('Твоё время сбора', 'Your call time'), '11:00',
-      T('Грим в студии B · с собой чёрные туфли', 'Makeup call · Studio B · bring black heels')]
+    ['glow-teal', T('Календарь и гонорары', 'Calendar and fees'), T('Смены и гонорары', 'When’s the shoot? Who still owes you?'),
+      T('Запиши дату съёмки и гонорар. В календаре будет видно, какие дни заняты, а в гонорарах — за какие смены тебе уже заплатили.',
+        'Add a shoot even if you booked it in a chat. Log the fee and mark it paid when the money comes in.'),
+      T('Пятница · лукбук', 'Friday · lookbook'), T('25 000 ₽', '25,000 ₽'),
+      T('Жду гонорар', 'Awaiting payment · saved to calendar')]
   ];
   const n = ui.tourPage || 0, [color, audience, title, description, label, value, detail] = slides[n];
   const navButton = (action, text, cls) => '<button class="btn ' + cls + '" data-a="' + action + '">' + text + '</button>';
@@ -661,7 +650,7 @@ function vTour() {
     (value ? '<h2>' + value + '</h2>' : '') + '<span>' + detail +
     '</span></section><div class="row">' + (n ? navButton('tourBack', T('Назад','Back'), 'soft') : '') +
     (n === slides.length - 1 ? navButton('endTour', T('Открыть SET','Open SET'), 'grow') : navButton('tourNext', n ? T('Дальше', 'Next') : T('Начать знакомство', 'Take the tour'), 'grow')) +
-    '</div>' + (n < slides.length - 1 ? navButton('endTour', T('Сразу в приложение', 'Go to SET'), 'ghost') : '') + '</main>';
+    '</div>' + (!n && !ui.replayTour ? navButton('tourDemo', T('Посмотреть пример', 'Explore a sample'), 'soft') : '') + (n < slides.length - 1 ? navButton('endTour', T('Сразу в приложение', 'Go to SET'), 'ghost') : '') + '<a class="tiny muted" href="privacy.html">' + T('Данные и конфиденциальность', 'Data and privacy') + '</a></main>';
 }
 let tourTouch;
 document.addEventListener('touchstart', ev => {
@@ -691,7 +680,7 @@ function vWelcome() {
     h += '<div class="chips">' + chip('Русский', S.lang === 'ru', 'lang', 'ru', 'sm') + chip('English', S.lang === 'en', 'lang', 'en', 'sm') + '</div>';
     h += '<h1>' + T('Давай<br>знакомиться', 'Nice to<br>meet you') + '</h1><p class="muted" style="margin:0">' + T('Заполнишь один раз — дальше всё подставится само', 'Fill this in once — the rest fills itself in') + '</p>';
     h += '<div class="grid2">' + field(T('Имя', 'Name'), inp('profile.name', p.name, { ph: T('Как к тебе обращаться', 'Your name') })) + field(T('Город', 'City'), inp('profile.city', p.city, { ph: T('Твой город', 'City') })) + '</div>';
-    h += field(T('Номер телефона', 'Phone number'), phoneInp({ b: 'profile.phone' }, p.phone)) + '<span class="tiny muted pad4" style="margin-top:-10px">' + T('Чтобы команда могла с тобой связаться.', 'So the team can reach you.') + '</span>' +
+    h += field(T('Номер телефона · необязательно', 'Phone number · optional'), phoneInp({ b: 'profile.phone' }, p.phone)) + '<span class="tiny muted pad4" style="margin-top:-10px">' + T('Необязательно. Ты решаешь, добавлять ли номер в приглашение.', 'Optional. You choose whether to include your number in an invite.') + '</span>' +
       field(T('Ник в Telegram', 'Telegram username'), '<input class="inp" data-b="profile.tg" data-tg="1" autocapitalize="off" autocorrect="off" value="' + esc(p.tg || '') + '" placeholder="@nick">');
     h += '<h2 style="margin-top:6px">' + T('Кто ты на съёмке?', 'What do you do on set?') + '</h2><span class="small muted pad4">' + T('Можно несколько', 'Pick as many as you like') + '</span>';
     ui.moreG = ui.moreG || {};
@@ -852,6 +841,7 @@ function vNew() {
     h += '<div class="card tight">' + [['mood', T('Мудборд', 'Moodboard')], ['timing', T('Тайминг', 'Schedule')], ['team', T('Команда', 'Team')], ['looks', T('Образы', 'Looks')], ['budget', T('Смета', 'Budget')], ['print', T('Вызывной лист для печати', 'Print sheet')]].map(([k, l]) => sw(l, '', m[k], 'toggleNewMod', k)).join('') + '</div>';
   }
   if (n) {
+    if (!S.creationTrialAt) h += '<p class="small pad4">' + T('С первого проекта начнутся 3 бесплатных дня. Затем для новых проектов понадобится подписка. Созданные проекты останутся доступны.', 'Your first project starts a three-day trial. Afterward, creating new projects requires a subscription. Existing projects stay available.') + '</p>';
     h += '<div class="card"><div class="grid2">' + field(n === 'personal' ? T('Клиент', 'Client') : n === 'creative' ? T('Название', 'Title') : T('Бренд / клиент', 'Brand / client'), inp('ui.newDraft.client', draft.client, { ph: n === 'personal' ? T('Имя клиента', 'Client name') : n === 'creative' ? 'TFP' : T('Название бренда', 'Brand') })) + field(n === 'custom' ? T('Название проекта', 'Project name') : T('Что снимаем', 'What'), inp('ui.newDraft.what', draft.what, { ph: n === 'custom' ? T('Например, показ коллекции', 'e.g. Runway show') : n === 'personal' ? T('например, портрет', 'e.g. portrait') : T('например, лукбук', 'e.g. lookbook') })) + '</div>' +
       '<div class="grid2">' + field(T('Дата', 'Date'), inp('ui.newDraft.date', draft.date, { type: 'date' })) + field(T('Сбор', 'Call time'), inp('ui.newDraft.call', draft.call, { type: 'time' })) + '</div></div>';
   }
@@ -1036,7 +1026,6 @@ function printHtml(s) {
   if (s.place || s.address) h += '<p style="margin:10px 0 0"><b>' + esc(s.place) + '</b> ' + esc(s.address) + '</p>';
   if (s.timing.length) h += '<h3 style="margin-top:16px">' + T('Тайминг', 'Schedule') + '</h3><table><tbody>' + sortedTiming(s).map((x) => '<tr><td style="width:92px;font-family:var(--mono)">' + esc(x.t) + (x.t2 ? '–' + esc(x.t2) : '') + '</td><td><b>' + esc(x.w) + '</b>' + (x.det ? '<br><span style="color:#555">' + esc(x.det) + '</span>' : '') + '</td><td>' + esc(x.who || '') + '</td></tr>').join('') + '</tbody></table>';
   if (s.team.length) h += '<h3 style="margin-top:16px">' + T('Команда', 'Team') + '</h3><table><thead><tr><th>' + T('Имя', 'Name') + '</th><th>' + T('Роль', 'Role') + '</th><th>' + T('Сбор', 'Call') + '</th><th>' + T('Связь', 'Contact') + '</th></tr></thead><tbody>' + s.team.map((m) => '<tr><td>' + esc(m.name) + '</td><td>' + esc(roleName(m.role)) + '</td><td style="font-family:var(--mono)">' + esc(m.call || s.call) + '</td><td>' + esc((() => { const p = S.people.find((x) => x.id === m.pid); return [tgNick(p?.tg), p?.phone].filter(Boolean).join(' · '); })()) + '</td></tr>').join('') + '</tbody></table>';
-  const food = teamFood(s); if (food) h += '<p style="margin-top:10px"><b>' + T('Еда', 'Food') + ':</b> ' + esc(food) + '</p>';
   if (s.modules.looks && s.looks.length) h += '<h3 class="pb" style="margin-top:16px">' + T('Образы', 'Looks') + '</h3><div class="looks">' + s.looks.map((l, i) => '<div class="look">' + (lookPics(l).length ? '<div style="display:flex;gap:6px;margin-bottom:6px">' + lookPics(l).slice(0, 3).map((x) => imgTag(x, 'flex:1;min-width:0;height:150px;object-fit:cover;border-radius:6px')).join('') + '</div>' : '') + '<div style="font-family:var(--mono);font-size:11px">' + T('ОБРАЗ', 'LOOK') + ' ' + pad(i + 1) + '</div><b style="font-size:15px">' + esc(l.name || '—') + '</b><br>' + T('Модель', 'Model') + ': ' + esc(l.model || '—') + '<br>' + T('Одежда', 'Clothes') + ': ' + esc(l.clothes || '—') + '<br>' + T('Мейк', 'Make-up') + ': ' + esc(l.makeup || '—') + (l.mua ? ' · ' + T('визажист', 'MUA') + ' ' + esc(l.mua) : '') + '<br>' + T('Волосы', 'Hair') + ': ' + esc(l.hair || '—') + (l.shoes ? '<br>' + T('Обувь', 'Shoes') + ': ' + esc(l.shoes) : '') + (l.acc ? '<br>' + T('Аксессуары', 'Accessories') + ': ' + esc(l.acc) : '') + (l.comment ? '<br>' + esc(l.comment) : '') + (l.note ? '<br><b style="color:#B4271B">! ' + esc(l.note) + '</b>' : '') + '<div style="margin-top:6px">☐ ' + T('снят', 'shot') + '</div></div>').join('') + '</div>';
   const mp = (s.mood || []).filter((x) => x.kind === 'img'); const ml = (s.mood || []).filter((x) => x.kind === 'link');
   if (mp.length) h += '<h3 class="pb" style="margin-top:16px">' + T('Мудборд', 'Moodboard') + '</h3><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px">' + mp.map((x) => imgTag(x.id, 'width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px')).join('') + '</div>';
@@ -1262,18 +1251,17 @@ async function unpackJson(str) {
 const appBase = () => location.origin + location.pathname.replace(/index\.html$/, '');
 const pickK = (o, ks) => { const r = {}; ks.forEach((k) => { if (o && o[k] != null && o[k] !== '') r[k] = o[k]; }); return r; };
 // what the team gets: no budget, no checklist, no notes, no one else's money
-function shareSnapshot(s, memberId) {
+function shareSnapshot(s, memberId, options = {}) {
   if (!s.shareId) s.shareId = uid() + uid();
-  return { v: 1, sid: s.shareId, u: Date.now(), from: pickK(S.profile, ['name', 'phone', 'tg']), me: memberId || '',
+  return { v: 1, sid: s.shareId, u: Date.now(), from: pickK(S.profile, ['name', ...(options.phone ? ['phone'] : []), ...(options.tg ? ['tg'] : [])]), me: memberId || '',
     s: { ...pickK(s, ['kind', 'client', 'what', 'date', 'call', 'end', 'place', 'address', 'calendarType', 'calendarStatus']),
       modules: { team: !!s.modules.team, timing: !!s.modules.timing, looks: !!s.modules.looks, mood: s.modules.mood !== false },
       timing: (s.timing || []).map((x) => pickK(x, ['id', 't', 't2', 'w', 'who', 'det'])),
-      team: (s.team || []).map((m) => ({ ...pickK(m, ['id', 'name', 'role', 'call', 'status']), ...(m.id === memberId ? pickK(m, ['rate', 'unit', 'pay', 'barter', 'note']) : {}) })),
+      team: (s.team || []).map((m) => ({ ...pickK(m, ['id', 'name', 'role', 'call', 'status']), ...(m.id === memberId ? pickK(m, ['note', ...(options.terms ? ['rate', 'unit', 'pay', 'barter'] : [])]) : {}) })),
       looks: (s.looks || []).map((l) => pickK(l, ['id', 'name', 'model', 'clothes', 'makeup', 'hair', 'mua', 'ref', 'done'])),
       mood: (s.mood || []).filter((x) => x.kind === 'link' && x.url).map((x) => ({ kind: 'link', url: x.url })) } };
 }
 const snapKey = (s) => JSON.stringify(shareSnapshot(s, '').s);
-async function shareLink(s, memberId) { return appBase() + '#/join/' + await packJson(shareSnapshot(s, memberId)); }
 const personalFields = ['rate', 'unit', 'pay', 'barter', 'note'];
 function referenceUrl(value) {
   const text = String(value || '').trim();
@@ -1283,7 +1271,7 @@ function referenceUrl(value) {
     return ['https:', 'http:'].includes(url.protocol) ? url.href : '';
   } catch { return ''; }
 }
-function inviteKey(s, m, snapshot = shareSnapshot(s, m.id)) {
+function inviteKey(s, m, snapshot = shareSnapshot(s, m.id, m.sentOptions)) {
   const { from, s: details } = snapshot;
   return JSON.stringify([from, { ...details, team: details.team.map(({ status, ...person }) => person) }]);
 }
@@ -1455,7 +1443,8 @@ function vSettings() {
   h += '<a class="card glow-pink" href="#/pro" style="text-decoration:none;color:inherit"><h3>' + T('Подписка', 'Subscription') + '</h3><span class="small">' + esc(subStatusText()) + '</span></a>';
   h += '<div class="card"><h3>' + T('Резервная копия', 'Backup') + '</h3><span class="small muted">' + (S.lastBackup ? T('Последняя копия: ', 'Last backup: ') + relDay(S.lastBackup) + '. ' : T('Копию ещё не сохраняли. ', 'No backup yet. ')) + T('Все данные хранятся только в этом телефоне. Сохраняй копию раз в неделю — и перед сменой телефона.', 'Your data lives only on this device. Save a backup weekly.') + '</span><div class="grid2"><button class="btn soft" data-a="exportJson">' + T('Сохранить копию', 'Save backup') + '</button><button class="btn soft" data-a="importJson">' + T('Загрузить копию', 'Restore') + '</button></div></div>';
   h += '<div class="card"><h3>' + T('Пример', 'Example') + '</h3><span class="small muted">' + T('Посмотри, как выглядят команда, смета и расписание в готовом проекте.', 'Adds sample shoots to explore.') + '</span><button class="btn soft" data-a="demo">' + T('Открыть пример', 'Add example') + '</button></div>';
-  h += '<div class="card"><h3>' + T('Начать с чистого листа', 'Start over') + '</h3><button class="btn danger" data-a="wipe">' + T('Удалить все данные', 'Delete all data') + '</button></div>';
+  h += '<div class="card"><h3>' + T('Начать с чистого листа', 'Start over') + '</h3><button class="btn danger" data-a="wipe">' + T('Удалить проекты и профиль', 'Delete projects and profile') + '</button></div>';
+  h += '<a class="btn soft" href="privacy.html">' + T('Данные и конфиденциальность', 'Data and privacy') + '</a>';
   h += '<span class="tiny muted pad4">SET ' + VERSION + ' · ' + T('бета: данные только на этом устройстве', 'beta: data on this device only') + '</span></div>' + nav('');
   return h;
 }
@@ -1473,6 +1462,19 @@ function vSheet() {
     }
     h += '<button class="btn" data-a="applyShift">' + T('Сохранить', 'Save changes') +
       '</button><button class="btn soft" data-a="closeSheet">' + T('Отмена', 'Cancel') + '</button>';
+  }
+  if (sh.type === 'inviteOptions') {
+    const s = getShoot(sh.shootId);
+    const member = s.team.find(m => m.id === sh.memberId);
+    const option = (id, label) => '<label class="row"><input type="checkbox" id="' + id + '"><span>' + esc(label) + '</span></label>';
+    h += '<h2>' + T('Что увидит получатель', 'What the recipient can see') + '</h2><b>' + esc(titleOf(s)) + '</b><p>' +
+      T('Имя организатора, место, расписание, состав команды, образы и ссылки на референсы.', 'Organizer name, location, schedule, crew, looks and reference links.') + '</p>';
+    if (member) h += '<p>' + esc([member.name, member.call || s.call, member.note].filter(Boolean).join(' · ')) + '</p>';
+    if (S.profile.phone) h += option('invitePhone', T('Добавить мой телефон', 'Include my phone number'));
+    if (S.profile.tg) h += option('inviteTg', T('Добавить мой Telegram', 'Include my Telegram'));
+    if (member && memberPayText(member)) h += option('inviteTerms', T('Добавить условия оплаты', 'Include pay details') + ' · ' + memberPayText(member));
+    h += '<p class="small">' + T('Если ссылку перешлют, её сможет открыть другой человек. После изменений отправь новую ссылку.', 'Anyone with the link can open it. Send a new link when details change.') +
+      '</p><button class="btn" data-a="prepareInvite">' + T('Посмотреть сообщение', 'Preview message') + '</button><button class="btn soft" data-a="closeSheet">' + T('Отмена', 'Cancel') + '</button>';
   }
   if (sh.type === 'share') {
     if (sh.link) h += '<div class="card invite-preview"><span class="kicker">' + T('В приглашении', 'In the invite') + '</span><h3>' + esc(sh.preview.title) +
@@ -1711,12 +1713,13 @@ const A = {
     const shoot = getShoot(sh.shootId);
     if (sh.inviteKey) {
       const member = shoot.team.find(m => m.id === sh.memberId);
-      if (member) { member.inviteKey = sh.inviteKey; if (!member.status) member.status = 'asked'; }
+      if (member) { member.inviteKey = sh.inviteKey; member.sentOptions = sh.options; if (!member.status) member.status = 'asked'; }
     } else { shoot.sentKey = sh.sentKey; }
     save(); closeSheet();
   },
-  tourNext: () => { ui.tourPage = Math.min(4, (ui.tourPage || 0) + 1); render(); },
+  tourNext: () => { ui.tourPage = Math.min(2, (ui.tourPage || 0) + 1); render(); },
   tourBack: () => { ui.tourPage = Math.max(0, (ui.tourPage || 0) - 1); render(); },
+  tourDemo: () => { A.endTour(); A.demo(); },
   replayTour: () => { ui.replayTour = true; ui.tourPage = 0; render(); },
   pickTour: el => { ui.tourPage = Number(el.dataset.x); render(); },
   endTour: () => {
@@ -1774,21 +1777,24 @@ const A = {
   clearTiming: async (el) => { if (!await askConfirm(T('Удалить все строки тайминга?', 'Clear the whole schedule?'))) return; const s = getShoot(el.dataset.s); s.timing = []; save(); render(); },
   addTiming: (el) => { const s = getShoot(el.dataset.s); const all = sortedTiming(s); const last = all[all.length - 1]; s.timing.push({ id: uid(), t: last && last.t2 ? last.t2 : '', w: '' }); save(); render(); },
   addLunch: (el) => { const s = getShoot(el.dataset.s); const a = mins(s.call) ?? 600; const d = durationH(s) * 60 || 480; const m = (Math.round((a + d / 2) / 30) * 30) % 1440; s.timing.push({ id: uid(), t: pad(Math.floor(m / 60)) + ':' + pad(m % 60), w: T('Обед для команды', 'Team lunch') }); const f = teamFood(s); save(); toast(T('Обед добавлен в тайминг', 'Lunch added') + (f ? ' · ' + f : '')); render(); },
-  shareTeam: async (el) => { const s = getShoot(el.dataset.s); const link = await shareLink(s, ''); const key = snapKey(s); shareSheet(T('Команде', 'To the team'), teamText(s) + '\n\n' + T('Адрес и расписание — по ссылке в SET.', 'The whole project — save it in SET:') + '\n' + link); Object.assign(ui.sheet, { shootId: s.id, sentKey: key }); render(); },
+  shareTeam: el => { ui.sheet = { type: 'inviteOptions', shootId: el.dataset.s }; render(); },
+  invitePerson: el => { ui.sheet = { type: 'inviteOptions', shootId: el.dataset.s, memberId: el.dataset.x }; render(); },
   shareClientGuide: (el) => { const s = getShoot(el.dataset.s); const c = s.checklist.find((x) => /памятка|guide/i.test(x.text)); if (c) { c.done = true; save(); } shareSheet(T('Памятка клиенту', 'Client guide'), guideText(s)); },
-  invitePerson: async el => {
-    const s = getShoot(el.dataset.s);
-    const m = s.team.find(x => x.id === el.dataset.x);
-    const update = Boolean(m.inviteKey);
-    const snapshot = shareSnapshot(s, m.id);
-    const text = personText(s, m, update);
+  prepareInvite: async () => {
+    const sh = ui.sheet;
+    const s = getShoot(sh.shootId);
+    const m = s.team.find(x => x.id === sh.memberId);
+    const options = { phone: !!$('#invitePhone')?.checked, tg: !!$('#inviteTg')?.checked, terms: !!$('#inviteTerms')?.checked };
+    const snapshot = shareSnapshot(s, m?.id, options);
     const link = appBase() + '#/join/' + await packJson(snapshot);
+    if (ui.sheet !== sh) return;
     ui.sheet = {
-      type: 'share', title: update ? T('Обновление для ', 'Update for ') + m.name : T('Приглашение для ', 'Invite for ') + m.name,
-      text, link, shootId: s.id, memberId: m.id, inviteKey: inviteKey(s, m, snapshot),
-      preview: { title: titleOf(s), call: m.call || s.call ? T('Тебе к ', 'Your call · ') + (m.call || s.call) : T('Время уточняется', 'Call time to be confirmed'),
+      type: 'share', title: m ? T('Приглашение для ', 'Invite for ') + m.name : T('Команде', 'To the team'),
+      text: m ? personText(s, m, !!m.inviteKey, options.terms) : teamText(s), link, shootId: s.id, options,
+      memberId: m?.id, inviteKey: m ? inviteKey(s, m, snapshot) : '', sentKey: m ? '' : snapKey(s),
+      preview: { title: titleOf(s), call: m?.call || s.call || T('Время уточняется', 'Call time to be confirmed'),
         place: [s.place, s.address].filter(Boolean).join(', ') || T('Адрес уточняется', 'Location to be confirmed') },
-      phone: S.people.find(p => p.id === m.pid)?.phone
+      phone: m && S.people.find(p => p.id === m.pid)?.phone
     };
     render();
   },
@@ -1969,7 +1975,12 @@ const A = {
     download('set-backup-' + todayIso() + '.json', JSON.stringify({ ...S, media }), 'application/json');
   },
   importJson: () => $('#importFile').click(),
-  wipe: async () => { if (!await askConfirm(T('Точно удалить все съёмки, людей и профиль? Это нельзя отменить.', 'Delete everything? This cannot be undone.'))) return; const keepDev = S.deviceId, keepPro = S.pro, trialAt = S.creationTrialAt; localStorage.removeItem(KEY); S = fresh(); S.deviceId = keepDev; S.pro = keepPro; S.firstRun = todayIso(); S.creationTrialAt = trialAt; save(); ui.onb = null; location.hash = '#/welcome'; render(); }
+  wipe: async () => { if (!await askConfirm(T('Точно удалить все съёмки, людей и профиль? Это нельзя отменить.', 'Delete everything? This cannot be undone.'))) return; try {
+    const db = await mdb();
+    await new Promise((resolve, reject) => { const tx = db.transaction('img', 'readwrite'); tx.objectStore('img').clear(); tx.oncomplete = resolve; tx.onabort = () => reject(tx.error); });
+    for (const id of Object.keys(urlCache)) { URL.revokeObjectURL(urlCache[id]); delete urlCache[id]; }
+  } catch { toast(T('Не удалось удалить фотографии. Попробуй ещё раз.', 'Could not remove images. Please try again.')); return; }
+  const keepDev = S.deviceId, keepPro = S.pro, trialAt = S.creationTrialAt; localStorage.removeItem(KEY); S = fresh(); S.deviceId = keepDev; S.pro = keepPro; S.firstRun = todayIso(); S.creationTrialAt = trialAt; save(); ui.onb = null; location.hash = '#/welcome'; render(); }
 };
 function closeSheet() { if (ui.sheet && ui.sheet.urls) ui.sheet.urls.forEach((u) => URL.revokeObjectURL(u)); ui.sheet = null; if (location.hash.startsWith('#/own')) location.hash = '#/calendar'; else render(); }
 function pickFiles(multi) { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (multi) i.multiple = true; i.style.display = 'none'; document.body.appendChild(i); i.addEventListener('change', () => { onMediaFiles([...i.files]); i.remove(); }); i.click(); }
@@ -2192,9 +2203,9 @@ async function makeOut(sid, kind) {
 
 /* --- support --- */
 const FAQ = [
-  ['Где хранятся мои данные?', 'Сейчас — только в этом телефоне. Сохраняй резервную копию в настройках раз в неделю и перед сменой телефона. Облако со входом по номеру — следующий большой шаг.'],
+  ['Где хранятся мои данные?', 'Проекты хранятся в этом браузере. При отправке приглашения в ссылку попадает копия плана. В настройках можно скачать резервную копию.'],
   ['Как поставить SET как приложение?', 'iPhone: открой в Safari, нажми «Поделиться» → «На экран Домой». Android: в Chrome меню ⋮ → «Добавить на главный экран». Заходи потом с иконки — так данные хранятся надёжнее.'],
-  ['Как позвать команду?', 'В проекте вкладка «Команда» → «Написать» у человека. Он получит условия и ссылку на проект. Команде ничего платить не нужно.'],
+  ['Как позвать команду?', 'В проекте вкладка «Команда» → «Написать» у человека. Перед отправкой выбери, какие контакты и условия добавить. Команде ничего платить не нужно.'],
   ['Тайминг поменялся — команда увидит?', 'Нажми «Поделиться с командой» ещё раз: по новой ссылке проект у всех обновится. Пока ссылка — это снимок на момент отправки.'],
   ['Как распечатать карточки образов?', 'Вкладка «Образы» → «Карточки образов для печати» → «Отправить или распечатать» → «Напечатать».'],
   ['Как убрать лишние поля?', 'Во вкладке «Образы» нажми «Настроить» и выключи то, что не нужно этой съёмке. Разделы проекта выключаются при создании съёмки.'],
