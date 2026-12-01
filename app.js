@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.11 beta';
+const VERSION = '0.15.12 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -251,7 +251,7 @@ const KINDS = {
   brand: { glow: 'pink', ru: 'Для бренда', en: 'For a brand', sub: ['Лукбук, каталог, кампания. Смета, ссылка для заказчика, права на фото', 'Lookbook, catalogue, campaign. Budget, client link, usage rights'] },
   personal: { glow: 'lemon', ru: 'Частный клиент', en: 'Private client', sub: ['Портрет, love story, семейная. Памятка клиенту, предоплата', 'Portrait, love story, family. Client prep, deposit'] },
   creative: { glow: 'sky', ru: 'Творческая · TFP', en: 'Creative · TFP', sub: ['Без бюджета. Договорённости, кто где публикует, делим аренду', 'No budget. Agreements, credits, split the studio'] },
-  custom: { glow: 'cobalt', ru: 'Своя', en: 'Custom', sub: ['Выбери нужные разделы', 'Build it from the blocks you need'] }
+  custom: { glow: 'cobalt', ru: 'Свой формат', en: 'Custom', sub: ['Для ролика, показа или другого проекта. Выбери нужные разделы.', 'Choose the sections for your video, show or other project.'] }
 };
 
 /* ---------- icons ---------- */
@@ -480,7 +480,7 @@ function vPro() {
   let h = '<div class="screen"><div class="top">' + backBtn('#/me') + '<span class="kicker">' + T('Подписка', 'Subscription') + '</span><span style="width:44px"></span></div>';
   h += '<h1 class="pad4">SET<br>' + T('организатору', 'for organisers') + '</h1>';
   h += '<div class="card glow-pink" style="padding:22px"><span class="small">' + esc(subStatusText()) + '</span><span class="mono" style="font-size:38px;letter-spacing:-0.02em">' + money(SUB.price) + ' ₽<span class="small muted" style="font-family:var(--body)"> / ' + T('месяц', 'month') + '</span></span>' +
-    [[T('Сколько угодно съёмок', 'Unlimited shoots')], [T('Смета с бартером и резервом', 'Budgets with barter and contingency')], [T('Вызывной и режим «На площадке»', 'Call sheet and on-set mode')], [T('Гонорары и таблица для учёта', 'Fee tracking and CSV export')]].map((x) => '<span class="small">✓ ' + esc(x[0]) + '</span>').join('') + '</div>';
+    [[T('Сколько угодно съёмок', 'Unlimited shoots')], [T('Смета с бартером и резервом', 'Budgets with barter and contingency')], [T('Вызывной лист и режим «На площадке»', 'Call sheet and on-set mode')], [T('Гонорары и таблица для учёта', 'Fee tracking and CSV export')]].map((x) => '<span class="small">✓ ' + esc(x[0]) + '</span>').join('') + '</div>';
   h += '<div class="card"><h3>' + T('1. Оплати по СБП', '1. Pay via SBP') + '</h3>' +
     (SUB.qr ? '<img src="' + esc(SUB.qr) + '" alt="QR СБП" style="width:220px;max-width:100%;align-self:center;border-radius:16px;background:#fff;padding:10px">' : '') +
     (SUB.payUrl ? '<a class="btn" href="' + esc(SUB.payUrl) + '" target="_blank" rel="noopener">' + T('Открыть оплату в банке', 'Open payment in your bank') + '</a>' : '<span class="small muted">' + T('Ссылка на оплату скоро появится', 'Payment link coming soon') + '</span>') +
@@ -512,7 +512,7 @@ const TIPS = {
   onset: ['Здесь видно, что в расписании сейчас и что дальше. Включи уведомления, чтобы получать напоминания, пока SET открыт.', 'On-set mode: what’s now, what’s next and looks in order. The screen stays on. Allow notifications and SET reminds you 10 minutes before each item while the app is open.'],
   calendar: ['Каждый сегмент кольца — одна запись. Нажми на дату, чтобы увидеть все дела на этот день.', 'Each ring segment is one entry. Tap a date to see what’s on that day.'],
   people: ['Контакты участников сохраняются здесь, когда добавляешь их в команду.', 'Your people: everyone you shoot with. They’re added when you invite them to a project.'],
-  me: ['Открой съёмку, чтобы изменить гонорар или отметить оплату и отправку чека.', 'Money and shifts for a period. Tap a shoot to edit the amount, payment and receipt.']
+  me: ['Открой съёмку, чтобы изменить сумму гонорара, указать, пришли ли деньги, и отметить, отправлен ли чек.', 'Money and shifts for a period. Tap a shoot to edit the amount, payment and receipt.']
 };
 function tip(key) {
   if (S.tipsOff || (S.seenTips || {})[key] || !TIPS[key]) return '';
@@ -627,16 +627,16 @@ document.addEventListener('visibilitychange', () => {
 function vTour() {
   const slides = [
     ['glow-pink', T('Знакомство с приложением', 'Quick tour'), T('Добро пожаловать в SET', 'Welcome to SET'),
-      T('Покажем, как добавить смену в календарь, отметить оплату и собрать команду на съёмку.',
+      T('Здесь можно вести календарь съёмок, следить за гонорарами и собирать команду.',
         'Keep track of shoots and fees, and plan shoots with your crew. Here’s a quick look around.'),
       T('Пример записи', 'Sample entry'), T('Пятница · лукбук', 'Friday · lookbook'), T('Студия B · Гонорар 25 000 ₽', 'Studio B · 25,000 ₽ fee')],
-    ['glow-teal', T('Календарь и гонорары', 'Calendar and fees'), T('Когда съёмка? Уже оплатили?', 'When’s the shoot? Who still owes you?'),
-      T('Добавь смену в календарь, даже если о ней договорились в чате. Запиши гонорар и отметь оплату, когда придут деньги.',
+    ['glow-teal', T('Календарь и гонорары', 'Calendar and fees'), T('Смены и гонорары', 'When’s the shoot? Who still owes you?'),
+      T('Запиши дату съёмки и гонорар. В календаре будет видно, какие дни заняты, а в гонорарах — за какие смены тебе уже заплатили.',
         'Add a shoot even if you booked it in a chat. Log the fee and mark it paid when the money comes in.'),
       T('Пятница · лукбук', 'Friday · lookbook'), T('25 000 ₽', '25,000 ₽'),
-      T('Ждём оплату', 'Awaiting payment · saved to calendar')],
-    ['glow-lemon', T('Для организатора съёмки', 'For the shoot organizer'), T('Команда, смета и вызывной', 'Crew, estimate, and call sheet'),
-      T('Добавь участников и их ставки. Смету отправь заказчику, а вызывной — тем, кто будет на площадке.',
+      T('Жду гонорар', 'Awaiting payment · saved to calendar')],
+    ['glow-lemon', T('Для организатора съёмки', 'For the shoot organizer'), T('Как собрать команду', 'Crew, estimate, and call sheet'),
+      T('Добавь команду и гонорары. Заказчику можно отправить смету, а участникам — адрес и время сбора.',
         'Add your crew and their rates. Share the estimate with your client and the call sheet with the crew.'),
       T('Смета на лукбук', 'Lookbook estimate'), T('55 000 ₽', '55,000 ₽'),
       T('Гонорары команды, аренда студии и резерв', 'Crew fees, studio rental, and contingency')],
@@ -648,7 +648,7 @@ function vTour() {
     ['glow-pink', T('Для всех, кого позвали на съёмку', 'For everyone invited to a shoot'), T('Личное приглашение', 'Your own invite'),
       T('По ссылке сразу видно, во сколько тебе быть на площадке, куда ехать и что взять. Там же — расписание и ссылки на референсы.',
         'Open the link to find your call time, where to go, and what to bring. The schedule and reference links are there too.'),
-      T('Майя · пятничный лукбук', 'Maya · Friday lookbook'), '11:00',
+      T('Твоё время сбора', 'Your call time'), '11:00',
       T('Грим в студии B · с собой чёрные туфли', 'Makeup call · Studio B · bring black heels')]
   ];
   const n = ui.tourPage || 0, [color, audience, title, description, label, value, detail] = slides[n];
@@ -792,7 +792,7 @@ function vToday() {
         '</h2>' + (s.address ? '<span class="small">' + esc(s.address) + '</span>' : '') + '</a>';
       return;
     }
-    h += '<div class="card glow-lemon" style="padding:22px"><span class="kicker">' + T('Сегодня', 'Today') + ' · ' + T('сбор', 'call') + ' ' + esc(s.call) + '</span><h2>' + esc(titleOf(s)) + '</h2><span class="small">' + esc([s.place, s.address].filter(Boolean).join(', ')) + '</span><div class="row"><a class="btn grow" href="#/p/' + s.id + '/onset">' + T('На площадке', 'On-set mode') + '</a><a class="btn ghost" href="#/p/' + s.id + '/print">' + T('Лист', 'Sheet') + '</a></div></div>';
+    h += '<div class="card glow-lemon" style="padding:22px"><span class="kicker">' + T('Сегодня', 'Today') + ' · ' + T('сбор', 'call') + ' ' + esc(s.call) + '</span><h2>' + esc(titleOf(s)) + '</h2><span class="small">' + esc([s.place, s.address].filter(Boolean).join(', ')) + '</span><div class="row"><a class="btn grow" href="#/p/' + s.id + '/onset">' + T('На площадке', 'On-set mode') + '</a><a class="btn ghost" href="#/p/' + s.id + '/print">' + T('Вызывной лист', 'Call sheet') + '</a></div></div>';
   });
   if (nextS && nextS.date !== t) {
     const dd = parseIso(nextS.date);
@@ -849,10 +849,10 @@ function vNew() {
   });
   if (n === 'custom') {
     const m = ui.newMods || (ui.newMods = { mood: true, team: true, timing: true, looks: true, budget: false, print: true });
-    h += '<div class="card tight">' + [['mood', T('Мудборд', 'Moodboard')], ['timing', T('Тайминг', 'Schedule')], ['team', T('Команда', 'Team')], ['looks', T('Образы', 'Looks')], ['budget', T('Смета', 'Budget')], ['print', T('Вызывной для печати', 'Print sheet')]].map(([k, l]) => sw(l, '', m[k], 'toggleNewMod', k)).join('') + '</div>';
+    h += '<div class="card tight">' + [['mood', T('Мудборд', 'Moodboard')], ['timing', T('Тайминг', 'Schedule')], ['team', T('Команда', 'Team')], ['looks', T('Образы', 'Looks')], ['budget', T('Смета', 'Budget')], ['print', T('Вызывной лист для печати', 'Print sheet')]].map(([k, l]) => sw(l, '', m[k], 'toggleNewMod', k)).join('') + '</div>';
   }
   if (n) {
-    h += '<div class="card"><div class="grid2">' + field(n === 'personal' ? T('Клиент', 'Client') : n === 'creative' ? T('Название', 'Title') : T('Бренд / клиент', 'Brand / client'), inp('ui.newDraft.client', draft.client, { ph: n === 'personal' ? T('Имя клиента', 'Client name') : n === 'creative' ? 'TFP' : T('Название бренда', 'Brand') })) + field(T('Что снимаем', 'What'), inp('ui.newDraft.what', draft.what, { ph: n === 'personal' ? T('например, портрет', 'e.g. portrait') : T('например, лукбук', 'e.g. lookbook') })) + '</div>' +
+    h += '<div class="card"><div class="grid2">' + field(n === 'personal' ? T('Клиент', 'Client') : n === 'creative' ? T('Название', 'Title') : T('Бренд / клиент', 'Brand / client'), inp('ui.newDraft.client', draft.client, { ph: n === 'personal' ? T('Имя клиента', 'Client name') : n === 'creative' ? 'TFP' : T('Название бренда', 'Brand') })) + field(n === 'custom' ? T('Название проекта', 'Project name') : T('Что снимаем', 'What'), inp('ui.newDraft.what', draft.what, { ph: n === 'custom' ? T('Например, показ коллекции', 'e.g. Runway show') : n === 'personal' ? T('например, портрет', 'e.g. portrait') : T('например, лукбук', 'e.g. lookbook') })) + '</div>' +
       '<div class="grid2">' + field(T('Дата', 'Date'), inp('ui.newDraft.date', draft.date, { type: 'date' })) + field(T('Сбор', 'Call time'), inp('ui.newDraft.call', draft.call, { type: 'time' })) + '</div></div>';
   }
   h += '</div><div class="cta nonav"><button class="btn big" data-a="createShoot"' + (n ? '' : ' disabled') + '>' + (n ? T('Создать', 'Create') : T('Выбери формат', 'Pick a format')) + '</button></div>';
@@ -880,7 +880,7 @@ function vProject(id, tab) {
       (tab === key ? ' aria-current="page"' : '') + '>' + esc(label) + '</a>').join('') + '</nav>';
   h += '<div class="project-actions"><button class="btn sm" data-a="shareTeam" data-s="' + esc(s.id) + '">' +
     T('Поделиться с командой', 'Share with crew') + '</button>' +
-    (s.modules.print ? '<a class="btn sm soft" href="#/p/' + esc(s.id) + '/print">' + T('Вызывной', 'Call sheet') + '</a>' : '') + '</div>';
+    (s.modules.print ? '<a class="btn sm soft" href="#/p/' + esc(s.id) + '/print">' + T('Вызывной лист', 'Call sheet') + '</a>' : '') + '</div>';
   h += tip({ main: 'project', mood: 'mood', timing: 'timing', team: 'team', looks: 'looks', budget: 'budget' }[tab]);
   if (tab === 'main') h += pMain(s);
   if (tab === 'timing') h += pTiming(s) + pTimingClear(s);
@@ -1101,7 +1101,7 @@ function vWrap(id) {
     '<div class="chips">' + ['money', 'barter', 'cert', 'mix', 'tfp'].map((k) => '<button class="chip sm" data-a="myPay" data-s="' + s.id + '" data-x="' + k + '" aria-pressed="' + ((s.my.pay || 'money') === k) + '">' + esc(payName(k)) + '</button>').join('') + '</div>' +
     (['barter', 'cert', 'mix'].includes(s.my.pay) ? field(T('Сумма бартера или сертификата, ₽', 'Barter / voucher value'), inp(b + '.barter', s.my.barter || '', { mono: true, num: true })) : '') +
     '<div class="row between"><span>' + T('Смен', 'Shifts') + '</span><span class="row"><button class="iconbtn" data-a="myShifts" data-s="' + s.id + '" data-x="-1" aria-label="−">−</button><span class="mono" style="min-width:24px;text-align:center">' + s.my.shifts + '</span><button class="iconbtn" data-a="myShifts" data-s="' + s.id + '" data-x="1" aria-label="+">+</button></span></div>' +
-    '<div class="row wrap"><button class="chip sm" aria-pressed="' + !!s.my.paid + '" data-a="myFlag" data-s="' + s.id + '" data-x="paid">' + (s.my.paid ? T('✓ Получено', '✓ I got paid') : T('Ждёт оплаты', 'Awaiting payment')) + '</button><button class="chip sm" aria-pressed="' + !!s.my.check + '" data-a="myFlag" data-s="' + s.id + '" data-x="check">' + (s.my.check ? T('✓ Чек отправлен', '✓ Receipt issued') : T('Чек не отправлен', 'No receipt yet')) + '</button></div>' +
+    '<div class="row wrap"><button class="chip sm" aria-pressed="' + !!s.my.paid + '" data-a="myFlag" data-s="' + s.id + '" data-x="paid">' + (s.my.paid ? T('✓ Деньги пришли', '✓ I got paid') : T('Жду гонорар', 'Awaiting payment')) + '</button><button class="chip sm" aria-pressed="' + !!s.my.check + '" data-a="myFlag" data-s="' + s.id + '" data-x="check">' + (s.my.check ? T('✓ Чек отправлен', '✓ Receipt issued') : T('Чек не отправлен', 'No receipt yet')) + '</button></div>' +
     '<span class="tiny muted">' + T('Эта сумма видна только тебе в разделе «Мои гонорары».', 'Goes to “My shoots & income”. Only you see it.') + '</span></div>';
   if (s.deliver || s.retouch) h += '<div class="card glow-sky"><h3>' + T('Сдача', 'Delivery') + '</h3><span class="small">' + esc([s.retouch, s.deliver].filter(Boolean).join(' · ')) + '</span></div>';
   h += '</div><div class="cta nonav">' + (s.status === 'done' ? '<button class="btn big ghost" data-a="reopen" data-s="' + s.id + '">' + T('Вернуть в работу', 'Reopen') + '</button>' : '<button class="btn big" data-a="finishShoot" data-s="' + s.id + '">' + T('Отметить сдачу материалов', 'Mark as delivered') + '</button>') + '</div>';
@@ -1368,7 +1368,7 @@ async function joinFrom(code) {
 const fmtStamp = (ms) => { if (!ms) return ''; const d = new Date(ms); return d.getDate() + ' ' + MON_S[L()][d.getMonth()] + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 function vGuest(s) {
   const g = s.guest || {}; const me = (s.team || []).find((m) => m.id === g.me); const from = g.from || {}; const chg = new Set(gChg(s)); const dot = (k) => (chg.has(k) ? ndot() : '');
-  let h = '<div class="screen"><div class="top">' + backBtn('#/projects') + '<span class="kicker">' + (me ? T('Твоё приглашение', 'Your invite') : T('Вызывной', 'Call sheet')) + '</span><span style="width:44px"></span></div>';
+  let h = '<div class="screen"><div class="top">' + backBtn('#/projects') + '<span class="kicker">' + (me ? T('Твоё приглашение', 'Your invite') : T('Вызывной лист', 'Call sheet')) + '</span><span style="width:44px"></span></div>';
   h += '<div class="col pad4" style="gap:6px"><span class="kicker">' + (s.date ? fmtDate(s.date, { wd: true }) + ' · ' + relDay(s.date) : T('дата уточняется', 'date tbc')) + dot('when') + '</span><h1 style="font-size:40px">' + esc(titleOf(s)) + '</h1><span class="small muted">' + (from.name ? T('от ', 'from ') + esc(from.name) + ' · ' : '') + T('версия от ', 'version of ') + esc(fmtStamp(g.u)) + '</span></div>';
   const addr = [s.place, s.address].filter(Boolean).join(', ');
   const map = referenceUrl((L() === 'ru' ? 'https://yandex.ru/maps/?text=' : 'https://www.google.com/maps/search/?api=1&query=') + encodeURIComponent(addr));
@@ -1429,7 +1429,7 @@ function vMe() {
     '<div class="grid3">' + [[shifts, T(plural(shifts, 'смена', 'смены', 'смен'), 'shifts')], [list.length, T(plural(list.length, 'съёмка', 'съёмки', 'съёмок'), 'shoots')], [paidShifts ? money(earned / paidShifts) : '—', T('₽ за смену в среднем', 'avg per shift')]].map((x) => '<div class="col" style="gap:2px;padding:12px;border-radius:16px;background:rgba(255,255,255,.5)"><span class="mono" style="font-size:20px;font-weight:500">' + x[0] + '</span><span class="tiny">' + x[1] + '</span></div>').join('') + '</div>' +
     (bartered ? '<div class="row between small"><span>' + T('Бартером и сертификатами', 'In barter and vouchers') + '</span><b class="mono">' + money(bartered) + ' ₽</b></div>' : '') + (owed ? '<div class="inkcard row between"><span>' + T('Ещё должны заплатить', 'Still owed to you') + '</span><b class="mono">' + money(owed) + ' ₽</b></div>' : '') +
     (noCheck.length ? '<span class="small">' + T('Нужно отправить чек · ', 'No receipt yet: ') + esc(noCheck.map((s) => s.client || titleOf(s)).join(', ')) + '</span>' : '') + '</div>';
-  if (list.length) h += '<button class="btn big" data-a="openRecap" data-x="' + (ui.per === 'month' ? 'm0' : 'y0') + '">' + T('Поделиться итогами', 'Share my recap') + ' ↗</button>';
+  if (list.length) h += '<button class="btn big" data-a="openRecap" data-x="' + (ui.per === 'month' ? 'm0' : 'y0') + '">' + T('Съёмки за период', 'Share my recap') + ' ↗</button>';
   if (mk.length) h += '<div class="card bars"><span class="tiny muted">' + T('Получено за съёмки каждого месяца', 'Received by shoot month') + '</span>' + mk.map((k) => '<div style="display:grid;grid-template-columns:62px minmax(0,1fr) 78px;gap:10px;align-items:center" class="small"><span>' + esc(MON_S[L()][Number(k.slice(5)) - 1] + ' ' + k.slice(2, 4)) + '</span><span class="bar"><i style="width:' + Math.round(months[k] / max * 100) + '%"></i></span><span class="mono" style="text-align:right">' + money(months[k]) + '</span></div>').join('') + '</div>';
   h += '<div class="chips">' + chip(T('Все', 'All'), ui.src === 'all', 'setUi', 'src|all', 'sm') + chip(T('Через SET', 'Via SET'), ui.src === 'set', 'setUi', 'src|set', 'sm') + chip(T('Свои', 'Added by me'), ui.src === 'own', 'setUi', 'src|own', 'sm') + '</div>';
   if (!shown.length) h += '<div class="empty">' + T('Прошедшие съёмки появятся здесь. Свои — добавь в календаре.', 'Past shoots appear here. Add your own in the calendar.') + '</div>';
@@ -1524,7 +1524,7 @@ function vSheet() {
       '<div class="chips">' + ['money', 'barter', 'cert', 'mix', 'tfp'].map((k) => '<button class="chip sm" data-a="sheetPay" data-x="' + k + '" aria-pressed="' + ((s.my.pay || 'money') === k) + '">' + esc(payName(k)) + '</button>').join('') + '</div>' +
       (['barter', 'cert', 'mix'].includes(s.my.pay) ? field(T('Сумма бартера или сертификата, ₽', 'Barter / voucher value'), '<input class="inp mono" inputmode="numeric" id="oBarter" value="' + esc(s.my.barter || '') + '">') : '') +
       '<div class="row between"><span>' + T('Смен', 'Shifts') + '</span><span class="row"><button class="iconbtn" data-a="sheetShift" data-x="-1">−</button><span class="mono" id="oShifts" style="min-width:24px;text-align:center">' + s.my.shifts + '</span><button class="iconbtn" data-a="sheetShift" data-x="1">+</button></span></div>' +
-      '<div class="row wrap"><button class="chip sm" data-a="sheetFlag" data-x="paid" aria-pressed="' + !!s.my.paid + '">' + (s.my.paid ? T('✓ Оплачено', '✓ Paid') : T('Ждёт оплаты', 'Awaiting')) + '</button><button class="chip sm" data-a="sheetFlag" data-x="check" aria-pressed="' + !!s.my.check + '">' + (s.my.check ? T('✓ Чек отправлен', '✓ Receipt') : T('Чек не отправлен', 'No receipt')) + '</button></div>' +
+      '<div class="row wrap"><button class="chip sm" data-a="sheetFlag" data-x="paid" aria-pressed="' + !!s.my.paid + '">' + (s.my.paid ? T('✓ Деньги пришли', '✓ Paid') : T('Жду гонорар', 'Awaiting')) + '</button><button class="chip sm" data-a="sheetFlag" data-x="check" aria-pressed="' + !!s.my.check + '">' + (s.my.check ? T('✓ Чек отправлен', '✓ Receipt') : T('Чек не отправлен', 'No receipt')) + '</button></div>' +
       '<input class="inp" id="oNote" value="' + esc(s.my.note) + '" placeholder="' + T('Заметка: аванс, переработка', 'Note: advance, overtime') + '">' +
       '<button class="btn big" data-a="saveOwn">' + T('Сохранить', 'Save') + '</button>' + (!sh.isNew && own ? '<button class="btn danger" data-a="deleteOwn">' + T('Удалить', 'Delete') + '</button>' : '') + (!own ? '<a class="btn ghost" href="#/p/' + s.id + '">' + T('Открыть проект', 'Open project') + '</a>' : '');
   }
@@ -1561,11 +1561,11 @@ function vSheet() {
   if (sh.type === 'recap') {
     const d = recapData(sh.k);
     const per = rcPeriods().filter((x) => x.k !== 'y1' || recapData('y1').n);
-    h += '<div class="row between"><h2>' + T('Итоги', 'Recap') + '</h2><button class="iconbtn" data-a="closeSheet" aria-label="' + T('Закрыть', 'Close') + '">' + I.x + '</button></div>';
+    h += '<div class="row between"><h2>' + T('Мои съёмки', 'Recap') + '</h2><button class="iconbtn" data-a="closeSheet" aria-label="' + T('Закрыть', 'Close') + '">' + I.x + '</button></div>';
     h += '<div class="chips">' + per.map((x) => chip(x.label, x.k === sh.k, 'rcPer', x.k, 'sm')).join('') + '</div>';
-    if (!d.n) h += '<div class="empty">' + T('В этом периоде пока нет прошедших съёмок. Добавь свои в календаре — и итоги соберутся.', 'No past shoots in this period yet. Add your own in the calendar and the recap fills itself.') + '</div>';
+    if (!d.n) h += '<div class="empty">' + T('За этот период в календаре нет прошедших съёмок.', 'No past shoots in this period yet. Add your own in the calendar and the recap fills itself.') + '</div>';
     else {
-      h += '<img id="rcImg" alt="' + T('Итоги — картинка для сторис', 'Recap story image') + '" style="width:100%;aspect-ratio:9/16;border-radius:22px;display:block;background:#EDEBEF;box-shadow:0 12px 40px rgba(26,26,34,.12)">';
+      h += '<img id="rcImg" alt="' + T('Карточка со статистикой съёмок', 'Recap story image') + '" style="width:100%;aspect-ratio:9/16;border-radius:22px;display:block;background:#EDEBEF;box-shadow:0 12px 40px rgba(26,26,34,.12)">';
       h += '<div class="chips">' + RC_TH.map((t, i) => chip(L() === 'en' ? t.en : t.ru, (S.rcTh || 0) === i, 'rcTh', String(i), 'sm')).join('') + '</div>';
       h += sw(T('Показать сумму', 'Show the amount'), T('выключи — останутся съёмки и часы', 'off — only shoots and hours stay'), !S.rcHide, 'rcHide', '');
       if (d.owed && !S.rcHide) h += '<span class="tiny muted">' + T('Ещё должны · ', 'Still owed · ') + money(d.owed) + ' ₽</span>';
@@ -1617,8 +1617,8 @@ function recapBanner() {
   if (!k) return '';
   const r = recapData(k); const key = k + ':' + r.p.pre;
   if (!r.n || S.rcSeen === key) return '';
-  const what = r.p.kind === 'year' ? T('Итоги ' + r.p.y + ' года', 'Your ' + r.p.y + ' recap') : T('Итоги ' + MONTHS[L()][r.p.m].replace(/^./, (c) => c), 'Your ' + MONTHS.en[r.p.m] + ' recap');
-  return '<div class="card glow-lemon" style="gap:10px"><div class="row between" style="align-items:flex-start"><b style="font-size:17px">' + esc(what) + T(' готовы', ' is ready') + '</b><button class="iconbtn sm" data-a="rcHideBanner" data-x="' + esc(key) + '" aria-label="' + T('Скрыть', 'Hide') + '">' + I.x + '</button></div><span class="small">' + r.n + ' ' + T(plural(r.n, 'съёмка', 'съёмки', 'съёмок'), 'shoots') + (r.hours ? ' · ' + rcNum(r.hours) + T(' ч на площадке', ' h on set') : '') + T(' — одной картинкой для сторис', ' — in one story image') + '</span><button class="btn" data-a="openRecap" data-x="' + k + '">' + T('Посмотреть и поделиться', 'View and share') + '</button></div>';
+  const what = r.p.kind === 'year' ? T('Твои съёмки за ' + r.p.y + ' год', 'Your ' + r.p.y + ' recap') : T('Твои съёмки за ' + MONTHS_N.ru[r.p.m].toLowerCase(), 'Your ' + MONTHS.en[r.p.m] + ' recap');
+  return '<div class="card glow-lemon" style="gap:10px"><div class="row between" style="align-items:flex-start"><b style="font-size:17px">' + esc(what) + '</b><button class="iconbtn sm" data-a="rcHideBanner" data-x="' + esc(key) + '" aria-label="' + T('Скрыть', 'Hide') + '">' + I.x + '</button></div><span class="small">' + r.n + ' ' + T(plural(r.n, 'съёмка', 'съёмки', 'съёмок'), 'shoots') + (r.hours ? ' · ' + rcNum(r.hours) + T(' ч на площадке', ' h on set') : '') + T('', ' — in one story image') + '</span><button class="btn" data-a="openRecap" data-x="' + k + '">' + T('Посмотреть и поделиться', 'View and share') + '</button></div>';
 }
 const rcNum = (h) => (h < 10 ? String(Math.round(h * 10) / 10).replace('.', ',') : String(Math.round(h)));
 let rcFile = null; let rcJob = 0;
@@ -1649,7 +1649,7 @@ async function drawRecap(cv, d, o) {
   // header
   c.fillStyle = th.ink; c.font = '400 96px Neucha, ' + HEAD; ls('0px'); c.fillText('set', X, 300);
   c.textAlign = 'right'; c.fillStyle = th.sub; c.font = '500 32px ' + MONO; ls('2px');
-  c.fillText((d.p.kind === 'year' ? T('ИТОГИ ГОДА', 'YEAR IN REVIEW') : T('ИТОГИ МЕСЯЦА', 'MONTH IN REVIEW')), W - X, 290); c.textAlign = 'left'; ls('0px');
+  c.fillText((d.p.kind === 'year' ? T('СЪЁМКИ ЗА ГОД', 'YEAR IN REVIEW') : T('СЪЁМКИ ЗА МЕСЯЦ', 'MONTH IN REVIEW')), W - X, 290); c.textAlign = 'left'; ls('0px');
   // title
   const t1 = d.p.kind === 'year' ? T('Мой', 'My') : T('Мой', 'My');
   const t2 = d.p.kind === 'year' ? String(d.p.y) : (L() === 'en' ? MONTHS.en[d.p.m] : MONTHS_N.ru[d.p.m].toLowerCase());
@@ -1774,7 +1774,7 @@ const A = {
   clearTiming: async (el) => { if (!await askConfirm(T('Удалить все строки тайминга?', 'Clear the whole schedule?'))) return; const s = getShoot(el.dataset.s); s.timing = []; save(); render(); },
   addTiming: (el) => { const s = getShoot(el.dataset.s); const all = sortedTiming(s); const last = all[all.length - 1]; s.timing.push({ id: uid(), t: last && last.t2 ? last.t2 : '', w: '' }); save(); render(); },
   addLunch: (el) => { const s = getShoot(el.dataset.s); const a = mins(s.call) ?? 600; const d = durationH(s) * 60 || 480; const m = (Math.round((a + d / 2) / 30) * 30) % 1440; s.timing.push({ id: uid(), t: pad(Math.floor(m / 60)) + ':' + pad(m % 60), w: T('Обед для команды', 'Team lunch') }); const f = teamFood(s); save(); toast(T('Обед добавлен в тайминг', 'Lunch added') + (f ? ' · ' + f : '')); render(); },
-  shareTeam: async (el) => { const s = getShoot(el.dataset.s); const link = await shareLink(s, ''); const key = snapKey(s); shareSheet(T('Команде', 'To the team'), teamText(s) + '\n\n' + T('Расписание и вызывной по ссылке в SET.', 'The whole project — save it in SET:') + '\n' + link); Object.assign(ui.sheet, { shootId: s.id, sentKey: key }); render(); },
+  shareTeam: async (el) => { const s = getShoot(el.dataset.s); const link = await shareLink(s, ''); const key = snapKey(s); shareSheet(T('Команде', 'To the team'), teamText(s) + '\n\n' + T('Адрес и расписание — по ссылке в SET.', 'The whole project — save it in SET:') + '\n' + link); Object.assign(ui.sheet, { shootId: s.id, sentKey: key }); render(); },
   shareClientGuide: (el) => { const s = getShoot(el.dataset.s); const c = s.checklist.find((x) => /памятка|guide/i.test(x.text)); if (c) { c.done = true; save(); } shareSheet(T('Памятка клиенту', 'Client guide'), guideText(s)); },
   invitePerson: async el => {
     const s = getShoot(el.dataset.s);
@@ -2247,10 +2247,12 @@ const askText = (label, ph) => dlg('<h3 style="margin:0">' + esc(label) + '</h3>
 function loadDemo() {
   const t = new Date();
   const dIso = (n) => { const d = new Date(t); d.setDate(d.getDate() + n); return isoOf(d); };
-  const P = (name, role, insta, food) => { const p = { id: uid(), demo: true, name, role, phone: '', insta, food: food || [], note: '' }; S.people.push(p); return p; };
-  const ola = P(T('Оля Смирнова', 'Olivia Smith'), 'photo', '@ola.ph'), karina = P(T('Карина', 'Karina'), 'mua', '@karina.mua', ['nomeat']), mila = P(T('Мила', 'Mila'), 'model', '@mila.m'), sasha = P(T('Саша', 'Sasha'), 'model', '@sasha.models', ['lactose']), lena = P(T('Лена', 'Lena'), 'stylist', '@lena.style'), dima = P(T('Дима', 'Dima'), 'light', '');
-  const M = (p, call, rate, status) => ({ id: uid(), pid: p.id, name: p.name, role: p.role, call, rate, unit: 'смена', pay: rate ? 'money' : 'tfp', barter: '', note: '', status, paid: false });
-  const b = newShoot('brand', { client: T('Марта', 'Marta'), what: T('лукбук', 'lookbook'), date: dIso(3), place: T('Студия Свет', 'Studio Light'), address: T('ул. Пушкина, 12, 3 этаж, зал «Белый»', '12 Pushkin St, 3rd floor') });
+  const person = (name, role) => ({ name, role });
+  const ola = person(T('Фотограф', 'Photographer'), 'photo'), karina = person(T('Визажист', 'Makeup artist'), 'mua'),
+    mila = person(T('Модель 1', 'Model 1'), 'model'), sasha = person(T('Модель 2', 'Model 2'), 'model'),
+    lena = person(T('Стилист', 'Stylist'), 'stylist'), dima = person(T('Осветитель', 'Lighting technician'), 'light');
+  const M = (p, call, rate, status) => ({ id: uid(), pid: '', name: p.name, role: p.role, call, rate, unit: 'смена', pay: rate ? 'money' : 'tfp', barter: '', note: '', status, paid: false });
+  const b = newShoot('brand', { client: '', what: T('Пример · Лукбук', 'Sample · Lookbook'), date: dIso(3), place: T('Студия Свет', 'Studio Light'), address: T('ул. Пушкина, 12, 3 этаж, зал «Белый»', '12 Pushkin St, 3rd floor') });
   b.team = [M(ola, '09:00', '25000', 'yes'), M(karina, '08:45', '12000', 'yes'), M(mila, '09:15', '15000', 'asked'), M(sasha, '10:30', '15000', ''), M(lena, '08:30', '12000', 'yes'), M(dima, '08:30', '8000', 'yes')];
   b.looks = [[T('Нежный беж', 'Soft beige'), mila.name, T('льняной костюм, лоферы', 'linen suit, loafers')], [T('Город', 'City'), sasha.name, T('тренч, джинсы', 'trench, jeans')], [T('Вечер', 'Evening'), mila.name, T('шёлковое платье', 'silk dress')], [T('Выходной', 'Weekend'), sasha.name, T('трикотаж, кеды', 'knitwear, sneakers')]].map((x) => ({ id: uid(), name: x[0], model: x[1], clothes: x[2], makeup: T('нюд', 'nude'), hair: T('гладкий пучок', 'sleek bun'), mua: karina.name, ref: '', done: false }));
   const ck = (arr) => arr.map((text) => ({ id: uid(), text, done: false }));
@@ -2262,17 +2264,9 @@ function loadDemo() {
   b.checklist.slice(0, 4).forEach((c) => { c.done = true; });
   b.budget.lines.forEach((x, i) => { x.rate = String([6000, 5000, 12000, 8000, 6000, 35000, 15000, 40000, 8000, 3000, 6000, 6000, 3000, 500][i] || ''); x.qty = String([4, 2, 1, 1, 1, 1, 2, 1, 1, 6, 1, 1, 1, 30][i] || 1); }); b.budget.lines[2].pay = 'barter'; b.budget.lines[2].barter = '15000'; b.budget.lines[2].rate = '';
   b.rights = T('1 год · онлайн · Россия', '1 year · online'); b.my.fee = '35000'; b.my.role = 'producer';
-  const pe = newShoot('personal', { client: T('Анна К.', 'Anna K.'), what: T('портрет', 'portrait'), date: dIso(7), place: T('Студия Свет', 'Studio Light'), address: T('ул. Пушкина, 12', '12 Pushkin St') });
-  pe.team = [M(ola, '11:00', '10000', 'yes'), M(karina, '10:30', '5000', 'asked')]; pe.my.fee = '12000';
-  pe.call = '11:00'; pe.end = '14:00'; pe.deliver = T('через 7 дней', 'in 7 days');
-  pe.checklist = ck([T('Предоплата получена', 'Deposit received'), T('Клиенту отправлена памятка «как подготовиться»', 'Prep guide sent to the client'), T('Образы обсудили', 'Outfits discussed')]);
-  const cr = newShoot('creative', { what: T('шёлк', 'silk'), date: dIso(14) }); cr.team = [M(ola, '12:00', '', 'yes'), M(mila, '12:00', '', 'yes')]; cr.my.fee = '0'; cr.my.role = 'model'; cr.call = '12:00'; cr.end = '16:00'; cr.client = 'TFP';
-  const past1 = newShoot('brand', { client: T('Кофейня Зерно', 'Grain Café'), what: T('меню', 'menu'), date: dIso(-5), status: 'done' }); past1.my = { role: 'producer', fee: '25000', shifts: 1, paid: true, check: true, note: '' };
-  const past2 = newShoot('custom', { src: 'own', client: T('Шоурум Лён', 'Linen showroom'), what: T('лукбук', 'lookbook'), date: dIso(-12), modules: { team: false, timing: false, looks: false, budget: false, print: false } }); past2.my = { role: 'model', fee: '15000', shifts: 1, paid: false, check: false, note: '' };
-  const past3 = newShoot('custom', { src: 'own', client: T('Каталог Дом и сад', 'Home & Garden'), what: T('каталог', 'catalogue'), date: dIso(-30), modules: { team: false, timing: false, looks: false, budget: false, print: false } }); past3.my = { role: 'producer', fee: '40000', shifts: 2, paid: true, check: false, note: '' };
-  [b, pe, cr].forEach((x) => { x.timing = genTiming(x); });
-  [b, pe, cr, past1, past2, past3].forEach((x) => { x.demo = true; });
-  S.shoots.push(b, pe, cr, past1, past2, past3);
+  b.timing = genTiming(b);
+  b.demo = true;
+  S.shoots.push(b);
   save();
   return b;
 }
