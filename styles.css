@@ -264,3 +264,7 @@ body:has(.sheet-bg) { overflow: hidden; }
 .sheet { max-height: min(92dvh, calc(100dvh - var(--keyboard-inset, 0px) - 12px)); overscroll-behavior: contain; }
 .keyboard-open .nav { visibility: hidden; }
 .keyboard-open .cta { bottom: calc(var(--keyboard-inset) + 10px); }
+
+/* Accessible checklist targets */
+button.check { min-width:44px; min-height:44px; }
+.chip.sm { min-height:44px; }
