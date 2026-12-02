@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.19 beta';
+const VERSION = '0.15.20 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -2253,6 +2253,7 @@ function vHelp() {
   h += '<span class="small muted pad4">' + T('Расскажи, что не получилось, задай вопрос или предложи идею.', 'Report a bug, ask a question or suggest an improvement.') + '</span>';
   h += '<div class="grid2"><button class="btn big" data-a="supportMsg" data-x="bug">' + T('Что-то сломалось', 'Something broke') + '</button><button class="btn soft big" data-a="supportMsg" data-x="idea">' + T('Есть идея', 'I have an idea') + '</button></div>';
   h += '<button class="btn ghost" data-a="supportMsg" data-x="ask">' + T('Просто вопрос', 'Just a question') + '</button>';
+  h += '<div class="card"><h3>'+T('Напиши основателю SET','Contact the founder')+'</h3><span class="small">'+T('SET пока в бете. Есть идеи, замечания или вопросы? Напиши мне лично. — Ксения','SET is in beta. Have ideas, feedback or questions? Message me directly. — Ksenia')+'</span><a class="btn big" href="https://t.me/fominykhhhh" target="_blank" rel="noopener noreferrer">'+T('Написать в Telegram','Message on Telegram')+'</a><span class="tiny muted">@fominykhhhh</span></div>';
   h += '<h3 class="pad4" style="margin-top:8px">' + T('Частые вопросы', 'FAQ') + '</h3><div class="card tight">' + FAQ().map((q) => '<details class="li" style="display:block"><summary style="cursor:pointer;font-weight:600;padding:4px 0">' + esc(q[0]) + '</summary><p class="small muted" style="margin:6px 0 4px">' + esc(q[1]) + '</p></details>').join('') + '</div>';
   h += '<span class="tiny muted pad4">' + esc(deviceInfo()) + '</span>';
   return h + '</div>' + nav('');
