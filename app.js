@@ -14,7 +14,7 @@ const pad = (n) => String(n).padStart(2, '0');
 const isoOf = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const todayIso = () => isoOf(new Date());
 const parseIso = (s) => { const [y, m, d] = String(s || '').split('-').map(Number); return y ? new Date(y, m - 1, d) : null; };
-const mins = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+const mins = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim()); return m && +m[1] < 24 && +m[2] < 60 ? Number(m[1]) * 60 + Number(m[2]) : null; };
 const normTime = (v) => { const d = String(v || '').replace(/\D/g, ''); if (!d) return ''; let h, m; if (d.length <= 2) { h = +d; m = 0; } else { h = +d.slice(0, d.length - 2); m = +d.slice(-2); } if (h > 23 || m > 59) return String(v); return pad(h) + ':' + pad(m); };
 const daysBetween = (a, b) => Math.round((parseIso(b) - parseIso(a)) / 864e5);
 const plural = (n, a, b, c) => { const k = n % 10, h = n % 100; return (k === 1 && h !== 11) ? a : (k >= 2 && k <= 4 && (h < 12 || h > 14)) ? b : c; };
@@ -835,7 +835,7 @@ function vNew() {
   if (!canCreate()) return '<div class="screen"><div class="top">' + backBtn('#/today') + '<span class="kicker">' + T('Новая съёмка', 'New shoot') + '</span><span style="width:44px"></span></div><h1 class="pad4">' + T('Три пробных дня закончились', 'Your three-day trial has ended') + '</h1><div class="card glow-pink"><span>' + T('Твои съёмки, люди и доход остаются с тобой. Чтобы создать следующий проект, оформи подписку — ', 'Your shoots, contacts, and income stay available. To create the next project, subscribe — ') + money(SUB.price) + T(' ₽ в месяц.', ' ₽ a month.') + '</span><a class="btn" href="#/pro">' + T('Оформить подписку', 'Subscribe') + '</a></div><span class="small muted pad4">' + T('Свою съёмку вручную можно добавить в календаре бесплатно.', 'You can still log your own shoots in the calendar for free.') + '</span></div>' + nav('');
   const n = ui.newKind;
   let h = '<div class="screen has-cta"><div class="top">' + backBtn('#/today') + '<span class="kicker">' + T('Новая съёмка', 'New shoot') + '</span></div>';
-  if (!isPro()) h += '<span class="badge warn" style="align-self:flex-start">' + esc(subStatusText()) + '</span>';
+  if (!BETA_ACCESS && !isPro()) h += '<span class="badge warn" style="align-self:flex-start">' + esc(subStatusText()) + '</span>';
   h += '<h1 class="pad4">' + T('Что<br>снимаем?', 'What are<br>we shooting?') + '</h1>' + tip('new');
   Object.keys(KINDS).forEach((k) => {
     const K = KINDS[k];
@@ -1416,7 +1416,7 @@ function vMe() {
   const rl = p.roles.map(roleName).concat(p.ownRole ? [p.ownRole] : []).join(' · ');
   let h = '<div class="screen"><div class="top">' + backBtn('#/today') + '<a class="iconbtn" href="#/settings" aria-label="' + T('Настройки', 'Settings') + '">' + I.gear + '</a></div>';
   h += '<div class="row pad4" style="gap:14px"><span class="avatar" style="width:60px;height:60px;border-radius:30px;font-size:24px">' + esc(initials(p.name)) + '</span><span class="col grow" style="gap:2px"><b style="font-size:18px">' + esc(p.name || T('Без имени', 'No name')) + '</b><span class="small muted">' + esc(rl) + '</span></span><button class="btn sm soft" data-a="editProfile">' + T('Изменить', 'Edit') + '</button></div>';
-  h += '<a class="row between card" href="#/pro" style="flex-direction:row;text-decoration:none;color:inherit;padding:14px 18px"><span class="small">' + esc(subStatusText()) + '</span><span class="badge ' + (isPro() ? 'ok' : 'ink') + '">' + (isPro() ? 'SET Pro' : T('Подписка', 'Subscribe')) + '</span></a>';
+  h += '<a class="row between card" href="#/pro" style="flex-direction:row;text-decoration:none;color:inherit;padding:14px 18px"><span class="small">' + esc(subStatusText()) + '</span><span class="badge ' + (isPro() ? 'ok' : 'ink') + '">' + (BETA_ACCESS ? 'Beta' : isPro() ? 'SET Pro' : T('Подписка', 'Subscribe')) + '</span></a>';
   h += '<h1 class="pad4">' + T('Мои гонорары', 'My fees') + '</h1>' + tip('me');
   h += '<div class="chips">' + chip(MONTHS_N[L()][now.getMonth()], ui.per === 'month', 'setUi', 'per|month') + chip(String(now.getFullYear()), ui.per === 'year', 'setUi', 'per|year') + chip(T('Всё время', 'All time'), ui.per === 'all', 'setUi', 'per|all') + '</div>';
   h += '<div class="card glow-pink" style="padding:22px;gap:14px"><div class="col" style="gap:2px"><span class="tiny">' + T('Получено', 'Received') + '</span><span class="h1" style="font-family:var(--mono);font-size:42px;letter-spacing:-0.03em">' + money(earned) + ' ₽</span></div>' +
@@ -2477,7 +2477,39 @@ document.addEventListener('keydown', (ev) => {
 $('#importFile').addEventListener('change', (ev) => {
   const f = ev.target.files[0]; if (!f) return;
   const r = new FileReader();
-  r.onload = async () => { try { const x = JSON.parse(r.result); if (x.v !== 1 || !Array.isArray(x.shoots)) throw new Error('bad'); if (!await askConfirm(T('Заменить текущие данные копией?', 'Replace current data with the backup?'))) return; const media = x.media || {}; delete x.media; const starts = [S.creationTrialAt, x.creationTrialAt].filter(v => Number.isFinite(v) && v > 0); S = Object.assign(fresh(), x); S.creationTrialAt = starts.length ? Math.min(...starts) : null; S.shoots.forEach(migrate); save(); Object.keys(media).forEach(async (id) => { const b = await (await fetch(media[id])).blob(); await mPut(id, b); }); toast(T('Копия загружена', 'Backup restored')); location.hash = '#/today'; render(); } catch (e) { toast(T('Это не похоже на копию SET', 'This is not a SET backup')); } };
+  r.onload = async () => {
+    try {
+      const x = JSON.parse(r.result);
+      const record = v => v && typeof v === 'object' && !Array.isArray(v);
+      if (!record(x) || x.v !== 1 || !Array.isArray(x.shoots) || !Array.isArray(x.people) || !record(x.profile) || !Array.isArray(x.profile.roles) || !['ru','en'].includes(x.lang)) throw new Error('Invalid backup');
+      for (const p of x.shoots) {
+        if (!record(p) || typeof p.id !== 'string' || !record(p.modules) || !['team','timing','looks','mood','checklist'].every(k => p[k] == null || (Array.isArray(p[k]) && p[k].every(record)))) throw new Error('Invalid project');
+      }
+      const media = x.media || {};
+      if (!record(media)) throw new Error('Invalid media');
+      delete x.media;
+      const next = Object.assign(fresh(), x);
+      next.shoots.forEach(migrate);
+      const blobs = [];
+      for (const [id, data] of Object.entries(media)) {
+        if (typeof data !== 'string' || !/^data:image\/[a-z0-9.+-]+;base64,/i.test(data)) throw new Error('Invalid image');
+        blobs.push([id, await (await fetch(data)).blob()]);
+      }
+      if (!await askConfirm(T('Заменить текущие данные копией? Сначала сохрани текущую копию.', 'Replace current data with this backup? Export your current data first.'))) return;
+      const starts = [S.creationTrialAt, x.creationTrialAt].filter(v => Number.isFinite(v) && v > 0);
+      next.creationTrialAt = starts.length ? Math.min(...starts) : null;
+      const db = await mdb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('img', 'readwrite');
+        for (const [id, blob] of blobs) tx.objectStore('img').put(blob, id);
+        tx.oncomplete = resolve; tx.onabort = () => reject(tx.error); tx.onerror = () => reject(tx.error);
+      });
+      localStorage.setItem(KEY, JSON.stringify(next));
+      S = next;
+      for (const id of Object.keys(urlCache)) { URL.revokeObjectURL(urlCache[id]); delete urlCache[id]; }
+      toast(T('Копия загружена', 'Backup restored')); location.hash = '#/today'; render();
+    } catch (e) { toast(T('Не удалось восстановить копию. Проверь файл и свободное место.', 'Could not restore backup. Check the file and available storage.')); }
+  };
   r.readAsText(f); ev.target.value = '';
 });
 window.addEventListener('hashchange', () => {
