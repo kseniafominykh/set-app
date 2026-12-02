@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.22 beta';
+const VERSION = '0.15.23 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -638,18 +638,9 @@ document.addEventListener('visibilitychange', () => {
 /* --- onboarding --- */
 function vTour() {
   const slides = [
-    ['glow-pink', T('Творите. Остальное — на нас.', 'Create. We’ll handle the rest.'), T('Больше времени на творчество', 'More time to create'),
-      T('SET — рабочее пространство для творческих людей. Планируй свою работу и организуй проекты, не теряя идеи среди переписок и таблиц.', 'SET is a workspace for creative people. Plan your work and organize projects without losing ideas in chats and spreadsheets.'),
-      T('В одном месте', 'In one place'), T('Твоя работа. Твои проекты.', 'Your work. Your projects.'), T('Календарь · команда · задачи · гонорары', 'Calendar · crew · tasks · fees')],
-    ['glow-lemon', T('Когда ты организуешь проект', 'When you organize a project'), T('От идеи до результата', 'From idea to delivery'),
-      T('Собери команду, добавь референсы, составь тайминг и смету. Отправь участникам ссылку с деталями проекта.', 'Build your crew, collect references, plan the schedule and budget. Share project details with participants via a link.'),
-      T('Твой проект', 'Your project'), T('Подготовка → съёмка → постпродакшн', 'Prep → shoot → post-production'), T('Контакты, материалы и организационные детали', 'Contacts, materials and production details')],
-    ['glow-teal', T('Когда ты работаешь самостоятельно', 'When you manage your own work'), T('Вся рабочая жизнь под рукой', 'Your working life in one place'),
-      T('Добавляй свои съёмки, примерки, встречи и задачи. Следи за занятостью и оплатой в выбранной валюте — даже если проект организован не в SET.', 'Add your shoots, fittings, meetings and tasks. Track your schedule and payments in your chosen currency, even for projects organized outside SET.'),
-      T('Личный календарь', 'Personal calendar'), T('Работа в твоём ритме', 'Work at your own pace'), T('Подготовка · съёмки · встречи · постпродакшн', 'Prep · shoots · meetings · post-production')],
-    ['glow-pink', T('Начни с того, что нужно тебе', 'Start with what you need'), T('SET — твоё пространство', 'Make SET yours'),
-      T('Создай первый проект или добавь дело в календарь. Профиль можно заполнить позже. Данные хранятся на этом устройстве; сохраняй резервные копии.', 'Create your first project or add a calendar entry. You can complete your profile later. Data is stored on this device; keep backups.'),
-      T('Бесплатная бета-версия', 'Free beta'), T('Попробуй в своей работе', 'Try it in your own work'), T('На iPhone: Safari → Поделиться → На экран Домой. На Android: меню Chrome → установка.', 'iPhone: Safari → Share → Add to Home Screen. Android: Chrome menu → install.')]
+    ['glow-pink', T('Творите. Остальное — на нас.', 'Create. We’ll handle the rest.'), T('Добро пожаловать в SET', 'Welcome to SET'), T('Организуй творческие проекты и свою работу в одном месте. Больше времени на идеи, меньше — на организацию.', 'Organize creative projects and your own work in one place. More time for ideas, less time on logistics.'), T('Твоё рабочее пространство', 'Your workspace'), T('Проекты · календарь · команда', 'Projects · calendar · crew'), T('Для тех, кто создаёт', 'For people who create')],
+    ['glow-lemon', T('Организация проекта', 'Project planning'), T('Всё готово к съёмке', 'Ready for the shoot'), T('Собери команду, референсы, расписание и смету. Поделись деталями по ссылке.', 'Collect your crew, references, schedule and budget. Share details via a link.'), '', '', ''],
+    ['glow-teal', T('Личная работа', 'Your own work'), T('Твой календарь и гонорары', 'Your calendar and fees'), T('Добавляй съёмки, примерки и любые рабочие дела, даже если проект не в SET. Цвет зависит от типа записи.', 'Add shoots, fittings and other work tasks, even outside SET. Each entry type has its own color.'), T('Начни с первого дела', 'Start with your first entry'), T('Профиль можно заполнить позже', 'Complete your profile later'), T('Бесплатная бета. Данные хранятся на устройстве.', 'Free beta. Data is stored on your device.')]
   ];
   const n = Math.max(0, Math.min(slides.length - 1, ui.tourPage || 0)), [color, audience, title, description, label, value, detail] = slides[n];
   const navButton = (action, text, cls) => '<button class="btn ' + cls + '" data-a="' + action + '">' + text + '</button>';
@@ -657,11 +648,11 @@ function vTour() {
   return '<main class="screen intro" id="setTour"><header class="top"><span class="logo">set</span><div class="chips">' +
     chip('Русский', S.lang === 'ru', 'lang', 'ru', 'sm') + chip('English', S.lang === 'en', 'lang', 'en', 'sm') + '</div></header>' +
     '<div class="tour-progress">' + progress + '</div>' + (audience ? '<span class="kicker">' + audience + '</span>' : '') +
-    '<h1>' + title + '</h1><p>' + description + '</p><section class="card ' + color + '"><span class="kicker">' + label + '</span>' +
+    '<h1>' + title + '</h1><p>' + description + '</p>' + (n===1 ? '<section class="card" aria-label="'+T('Пример интерфейса','Interface example')+'"><span class="kicker">'+T('Пример проекта','Sample project')+'</span><h2>'+T('Съёмка лукбука','Lookbook shoot')+'</h2><span class="small">'+T('10:00 · Студия · 4 участника','10:00 · Studio · 4 participants')+'</span><div class="card glow-lemon"><span class="kicker">'+T('Смета · USD','Estimate · USD')+'</span><h2>1 200 USD</h2><div class="row"><span>'+T('Команда','Crew')+'</span><span style="margin-left:auto">900 USD</span></div><div class="row"><span>'+T('Студия','Studio')+'</span><span style="margin-left:auto">300 USD</span></div></div><span class="small muted">'+T('Иллюстрация интерфейса, не реальный проект','Illustrative interface, not a real project')+'</span></section>' : '<section class="card ' + color + '"><span class="kicker">' + label + '</span>' +
     (value ? '<h2>' + value + '</h2>' : '') + '<span>' + detail +
-    '</span></section><div class="row">' + (n ? navButton('tourBack', T('Назад','Back'), 'soft') : '') +
+    '</span></section>') + '<div class="row">' + (n ? navButton('tourBack', T('Назад','Back'), 'soft') : '') +
     (n === slides.length - 1 ? navButton('endTour', T('Открыть SET','Open SET'), 'grow') : navButton('tourNext', n ? T('Дальше', 'Next') : T('Как работает SET', 'How SET works'), 'grow')) +
-    '</div>' + (!n && !ui.replayTour ? navButton('tourDemo', T('Посмотреть пример', 'Explore a sample'), 'soft') : '') + (n < slides.length - 1 ? navButton('endTour', T('Пропустить', 'Skip'), 'ghost') : '') + '<a class="tiny muted" href="privacy.html">' + T('Данные и конфиденциальность', 'Data and privacy') + '</a></main>';
+    '</div>' + (n < slides.length - 1 ? navButton('endTour', T('Пропустить', 'Skip'), 'ghost') : '') + '<a class="tiny muted" href="privacy.html">' + T('Данные и конфиденциальность', 'Data and privacy') + '</a></main>';
 }
 let tourTouch;
 document.addEventListener('touchstart', ev => {
@@ -1155,11 +1146,8 @@ function calendarRing(entries) {
 function calendarFields(s, isLocal) {
   const typeAttrs = isLocal ? 'id="oCalendarType"' : 'data-b="shoot:' + esc(s.id) + '.calendarType"';
   const statusAttrs = isLocal ? 'id="oCalendarStatus"' : 'data-b="shoot:' + esc(s.id) + '.calendarStatus"';
-  return '<div class="grid2">' +
-    field(T('Тип записи', 'Entry type'), '<select class="inp" aria-label="' + T('Тип записи', 'Entry type') + '" ' + typeAttrs + '>' + Object.keys(CALENDAR_TYPES).map(k=>'<option value="'+k+'"'+((s.calendarType||'shoot')===k?' selected':'')+'>'+esc(calendarTypeName(k))+'</option>').join('') + '</select>') +
-    field(T('Статус даты', 'Booking status'), '<select class="inp" aria-label="' + T('Статус даты', 'Booking status') + '" ' + statusAttrs + '><option value="confirmed">' +
-      bookingLabel('confirmed') + '</option><option value="pending"' + (s.calendarStatus === 'pending' ? ' selected' : '') + '>' +
-      bookingLabel('pending') + '</option></select>') + '</div>';
+  return '<div class="col">' + field(T('Тип дела · цвет в календаре','Entry type · calendar color'), '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'+Object.keys(CALENDAR_TYPES).map(k=>'<label class="card" style="padding:10px;display:flex;flex-direction:row;align-items:center;gap:7px;cursor:pointer"><input type="radio" name="caltype-'+esc(s.id)+'" value="'+k+'" '+((s.calendarType||'shoot')===k?'checked ':'')+(isLocal?'data-own-calendar="1"':'data-b="shoot:'+esc(s.id)+'.calendarType"')+' style="accent-color:'+CALENDAR_COLORS[k]+'"><span style="display:inline-block;width:10px;height:10px;flex-shrink:0;border-radius:50%;background:'+CALENDAR_COLORS[k]+'"></span><span class="small">'+esc(calendarTypeName(k))+'</span></label>').join('')+'</div>') +
+    field(T('Статус даты', 'Booking status'), '<select class="inp" aria-label="' + T('Статус даты', 'Booking status') + '" ' + statusAttrs + '><option value="confirmed">' + bookingLabel('confirmed') + '</option><option value="pending"' + (s.calendarStatus === 'pending' ? ' selected' : '') + '>' + bookingLabel('pending') + '</option></select>') + '</div>';
 }
 function calendarWindow(s) {
   const start = mins(s.src === 'guest' ? s.team.find(m => m.id === s.guest?.me)?.call || s.call : s.call);
@@ -1745,7 +1733,7 @@ const A = {
     } else { shoot.sentKey = sh.sentKey; }
     save(); closeSheet();
   },
-  tourNext: () => { ui.tourPage = Math.min(3, (ui.tourPage || 0) + 1); render(); },
+  tourNext: () => { ui.tourPage = Math.min(2, (ui.tourPage || 0) + 1); render(); },
   tourBack: () => { ui.tourPage = Math.max(0, (ui.tourPage || 0) - 1); render(); },
   tourDemo: () => { S.profile.tourSeen = true; ui.replayTour = false; ui.tourPage = 0; save(); A.demo(); },
   replayTour: () => { ui.replayTour = true; ui.tourPage = 0; render(); },
@@ -2027,7 +2015,7 @@ function keepOwnInputs() {
   if (g('oCurrency')) d.currency = currencyCode(g('oCurrency').value);
   if (g('oTitle')) { const v = g('oTitle').value.trim(); const parts = v.split(' · '); d.client = parts.length > 1 ? parts.shift() : ''; d.what = parts.join(' · '); }
   if (g('oDate')) d.date = g('oDate').value;
-  if (g('oCalendarType')) d.calendarType = g('oCalendarType').value;
+  const selectedType = document.querySelector('[data-own-calendar]:checked'); if (selectedType) d.calendarType = selectedType.value;
   if (g('oCalendarStatus')) d.calendarStatus = g('oCalendarStatus').value;
   if (g('oAddress')) d.address = g('oAddress').value.trim();
   if (g('oCall')) d.call = normTime(g('oCall').value);
