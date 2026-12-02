@@ -1386,6 +1386,7 @@ function vGuest(s) {
   if (s.mood?.some(m => referenceUrl(m.url))) h += '<h3 class="pad4">' + T('Мудборд', 'Moodboard') + dot('mood') + '</h3><div class="card tight">' + s.mood.filter(m => referenceUrl(m.url)).map((m) => '<a class="li" target="_blank" rel="noopener" href="' + esc(referenceUrl(m.url)) + '"><span class="grow small" style="word-break:break-all">' + esc(m.url) + '</span></a>').join('') + '</div>';
   if (s.team && s.team.length) h += '<h3 class="pad4">' + T('Команда', 'Team') + '</h3><div class="card tight">' + s.team.map((m) => '<div class="li"><span class="avatar sm soft">' + esc(initials(m.name)) + '</span><span class="grow"><b style="font-weight:600">' + esc(m.name) + (m.id === g.me ? T(' · это ты', ' · you') : '') + '</b><br><span class="tiny muted">' + esc(roleName(m.role)) + (m.call ? ' · ' + T('сбор ', 'call ') + esc(m.call) : '') + '</span></span></div>').join('') + '</div>';
   h += '<span class="tiny muted pad4">' + T('Съёмка сохранена в «Проектах». Если организатор пришлёт новую ссылку, открой её, чтобы увидеть изменения.', 'Saved to Projects. If the organizer sends a new link, open it to see what changed.') + '</span>';
+  h += '<div class="card"><h3>' + T('Твоя профессиональная карточка', 'Your professional card') + '</h3><span class="small">' + T('Расскажи организатору о своих ролях и географии работы. Карточка отправляется только по твоему желанию.', 'Tell the organizer about your roles and work locations. Share only when you choose.') + '</span><button class="btn soft" data-a="editProfile">' + T('Заполнить профиль', 'Edit profile') + '</button><button class="btn ghost" data-a="shareProfile">' + T('Поделиться карточкой', 'Share profile') + '</button></div>';
   if (!S.profile.tourSeen) h += '<button class="btn soft" data-a="replayTour">' + T('Познакомиться с SET', 'Explore SET') + '</button>';
   h += '<button class="btn ghost" data-a="guestDelete" data-s="' + s.id + '">' + T('Убрать из моих съёмок', 'Remove from my SET') + '</button>';
   h += '</div>' + nav('projects');
@@ -1418,6 +1419,7 @@ function vMe() {
   const rl = p.roles.map(roleName).concat(p.ownRole ? [p.ownRole] : []).join(' · ');
   let h = '<div class="screen"><div class="top">' + backBtn('#/today') + '<a class="iconbtn" href="#/settings" aria-label="' + T('Настройки', 'Settings') + '">' + I.gear + '</a></div>';
   h += '<div class="row pad4" style="gap:14px"><span class="avatar" style="width:60px;height:60px;border-radius:30px;font-size:24px">' + esc(initials(p.name)) + '</span><span class="col grow" style="gap:2px"><b style="font-size:18px">' + esc(p.name || T('Без имени', 'No name')) + '</b><span class="small muted">' + esc(rl) + '</span></span><button class="btn sm soft" data-a="editProfile">' + T('Изменить', 'Edit') + '</button></div>';
+  h += '<div class="card"><span class="small">' + esc([p.city,p.workLocations,p.workLanguages].filter(Boolean).join(' · ')) + '</span><button class="btn soft" data-a="shareProfile">' + T('Поделиться профессиональной карточкой','Share professional card') + '</button></div>';
   h += '<a class="row between card" href="#/pro" style="flex-direction:row;text-decoration:none;color:inherit;padding:14px 18px"><span class="small">' + esc(subStatusText()) + '</span><span class="badge ' + (isPro() ? 'ok' : 'ink') + '">' + (BETA_ACCESS ? 'Beta' : isPro() ? 'SET Pro' : T('Подписка', 'Subscribe')) + '</span></a>';
   h += '<h1 class="pad4">' + T('Мои гонорары', 'My fees') + '</h1>' + tip('me');
   h += '<div class="chips">' + chip(MONTHS_N[L()][now.getMonth()], ui.per === 'month', 'setUi', 'per|month') + chip(String(now.getFullYear()), ui.per === 'year', 'setUi', 'per|year') + chip(T('Всё время', 'All time'), ui.per === 'all', 'setUi', 'per|all') + '</div>';
@@ -1707,6 +1709,11 @@ async function drawRecap(cv, d, o) {
 
 /* ---------- actions ---------- */
 const A = {
+  shareProfile: () => {
+    const p = S.profile;
+    const rows = [[T('Имя','Name'),p.name],[T('Роли','Roles'),p.roles.map(roleName).concat(p.ownRole || []).join(', ')],[T('Навыки','Skills'),p.skills.map(k => skillName(k.split(':').slice(1).join(':'))).concat(p.ownSkill || []).join(', ')],[T('Опыт','Experience'),p.exp],[T('Основная локация','Based in'),p.city],[T('Рабочие локации','Working in'),p.workLocations],[T('Языки','Languages'),p.workLanguages],[T('Поездки','Travel'),({local:T('Локально','Locally'),country:T('По стране','Domestic'),world:T('По всему миру','Worldwide'),discuss:T('По договорённости','By arrangement')})[p.travel]],[T('Удалённо','Remote'),p.remote === 'yes' ? T('Да','Yes') : p.remote === 'no' ? T('Нет','No') : ''],[T('Портфолио','Portfolio'),p.portfolio]];
+    shareSheet(T('Профессиональная карточка','Professional card'), rows.filter(r=>r[1]).map(r=>r[0]+': '+r[1]).join('\n'));
+  },
   applyShift: () => {
     const sh = ui.sheet;
     getShoot(sh.s).call = sh.next;
