@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.13 beta';
+const VERSION = '0.15.15 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -8,13 +8,13 @@ const KEY = 'set.v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
-const num = (v) => Number(String(v ?? '').replace(/[^\d.]/g, '')) || 0;
+const num = (v) => { const raw = String(v ?? '').trim().replace(/[\s\u00a0\u202f]/g, '').replace(',', '.'); const n = /^\d+(?:\.\d+)?$/.test(raw) ? Number(raw) : 0; return Number.isFinite(n) ? n : 0; };
 const money = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const pad = (n) => String(n).padStart(2, '0');
 const isoOf = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const todayIso = () => isoOf(new Date());
 const parseIso = (s) => { const [y, m, d] = String(s || '').split('-').map(Number); return y ? new Date(y, m - 1, d) : null; };
-const mins = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+const mins = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim()); return m && +m[1] < 24 && +m[2] < 60 ? Number(m[1]) * 60 + Number(m[2]) : null; };
 const normTime = (v) => { const d = String(v || '').replace(/\D/g, ''); if (!d) return ''; let h, m; if (d.length <= 2) { h = +d; m = 0; } else { h = +d.slice(0, d.length - 2); m = +d.slice(-2); } if (h > 23 || m > 59) return String(v); return pad(h) + ':' + pad(m); };
 const daysBetween = (a, b) => Math.round((parseIso(b) - parseIso(a)) / 864e5);
 const plural = (n, a, b, c) => { const k = n % 10, h = n % 100; return (k === 1 && h !== 11) ? a : (k >= 2 && k <= 4 && (h < 12 || h > 14)) ? b : c; };
@@ -64,14 +64,16 @@ window.addEventListener('pagehide', () => { if (saveTimer != null) flushSave(); 
 const CC = [['7', 'Россия, Казахстан', 'Russia, Kazakhstan', '🇷🇺'], ['375', 'Беларусь', 'Belarus', '🇧🇾'], ['374', 'Армения', 'Armenia', '🇦🇲'], ['994', 'Азербайджан', 'Azerbaijan', '🇦🇿'], ['995', 'Грузия', 'Georgia', '🇬🇪'], ['996', 'Кыргызстан', 'Kyrgyzstan', '🇰🇬'], ['998', 'Узбекистан', 'Uzbekistan', '🇺🇿'], ['992', 'Таджикистан', 'Tajikistan', '🇹🇯'], ['993', 'Туркменистан', 'Turkmenistan', '🇹🇲'], ['373', 'Молдова', 'Moldova', '🇲🇩'], ['90', 'Турция', 'Turkey', '🇹🇷'], ['971', 'ОАЭ', 'UAE', '🇦🇪'], ['381', 'Сербия', 'Serbia', '🇷🇸'], ['382', 'Черногория', 'Montenegro', '🇲🇪'], ['972', 'Израиль', 'Israel', '🇮🇱'], ['66', 'Таиланд', 'Thailand', '🇹🇭'], ['62', 'Индонезия', 'Indonesia', '🇮🇩'], ['49', 'Германия', 'Germany', '🇩🇪'], ['33', 'Франция', 'France', '🇫🇷'], ['39', 'Италия', 'Italy', '🇮🇹'], ['34', 'Испания', 'Spain', '🇪🇸'], ['44', 'Великобритания', 'UK', '🇬🇧'], ['1', 'США, Канада', 'USA, Canada', '🇺🇸']];
 function splitPhone(v) {
   const raw = String(v || '').trim(); const d = raw.replace(/\D/g, '');
-  if (!d) return ['7', ''];
+  if (!d) return [S.lang === 'en' ? '1' : '7', ''];
   if (raw.startsWith('+')) { const c = CC.map((x) => x[0]).sort((a, b) => b.length - a.length).find((c) => d.startsWith(c)); if (c) return [c, d.slice(c.length)]; }
+  if (d.length === 11 && d[0] === '1') return ['1', d.slice(1)];
   if (d.length === 11 && (d[0] === '8' || d[0] === '7')) return ['7', d.slice(1)];
-  return ['7', d];
+  return [S.lang === 'en' ? '1' : '7', d];
 }
 function fmtNat(cc, d) {
   d = String(d || '').replace(/\D/g, '');
   if (cc === '7') { if (d.length === 11 && (d[0] === '8' || d[0] === '7')) d = d.slice(1); d = d.slice(0, 10); return d.slice(0, 3) + (d.length > 3 ? ' ' + d.slice(3, 6) : '') + (d.length > 6 ? '-' + d.slice(6, 8) : '') + (d.length > 8 ? '-' + d.slice(8, 10) : ''); }
+  if (cc === '1') { d = d.slice(0, 10); return d.slice(0, 3) + (d.length > 3 ? ' ' + d.slice(3, 6) : '') + (d.length > 6 ? '-' + d.slice(6) : ''); }
   d = d.slice(0, 12);
   if (d.length === 9) return d.slice(0, 2) + ' ' + d.slice(2, 5) + '-' + d.slice(5, 7) + '-' + d.slice(7);
   if (d.length === 8) return d.slice(0, 2) + ' ' + d.slice(2, 5) + '-' + d.slice(5);
@@ -218,9 +220,9 @@ const PAY = { money: ['деньги', 'money'], barter: ['бартер', 'barter
 const payName = (k) => (PAY[k] ? (L() === 'en' ? PAY[k][1] : PAY[k][0]) : '');
 const SECTIONS = [['team', 'Команда', 'Crew'], ['models', 'Модели', 'Talent'], ['looks', 'Образы и реквизит', 'Wardrobe & props'], ['place', 'Площадка и техника', 'Venue & gear'], ['food', 'Еда и логистика', 'Food & transport'], ['post', 'Пост-продакшн', 'Post-production'], ['other', 'Прочее', 'Other']];
 const secName = (k) => { const x = SECTIONS.find((y) => y[0] === k); return x ? (L() === 'en' ? x[2] : x[1]) : k; };
-const lineMoney = (x) => (['money', 'mix'].includes(x.pay || 'money') ? (num(x.qty) || 1) * num(x.rate) : 0);
+const lineMoney = (x) => (['money', 'mix'].includes(x.pay || 'money') ? (String(x.qty ?? '').trim() === '' ? 1 : num(x.qty)) * num(x.rate) : 0);
 const lineBarter = (x) => (['barter', 'cert', 'mix'].includes(x.pay) ? num(x.barter) : 0);
-const lineRefund = (x) => (x.pay === 'refund' ? (num(x.qty) || 1) * num(x.rate) : 0);
+const lineRefund = (x) => (x.pay === 'refund' ? (String(x.qty ?? '').trim() === '' ? 1 : num(x.qty)) * num(x.rate) : 0);
 function budgetTotals(s) {
   const ls = s.budget.lines;
   const money = ls.reduce((a, x) => a + lineMoney(x), 0);
@@ -232,7 +234,7 @@ const myBarter = (s) => (['barter', 'cert', 'mix'].includes(s.my.pay) ? num(s.my
 function migrate(s) {
   if (!s.budget) s.budget = { lines: [], note: '' };
   if (!s.budget.v2) {
-    s.budget.lines = (s.budget.lines || []).map((x) => ({ id: x.id || uid(), sec: x.sec || 'other', label: x.label || '', desc: x.desc || '', qty: x.qty || '1', unit: x.unit || 'сумма', rate: x.rate ?? x.sum ?? '', pay: x.pay || 'money', barter: x.barter || '', q: !!x.q, mid: x.mid || '' }));
+    s.budget.lines = (s.budget.lines || []).map((x) => ({ id: x.id || uid(), sec: x.sec || 'other', label: x.label || '', desc: x.desc || '', qty: x.qty ?? '1', unit: x.unit || 'сумма', rate: x.rate ?? x.sum ?? '', pay: x.pay || 'money', barter: x.barter || '', q: !!x.q, mid: x.mid || '' }));
     if (s.budget.reserve == null) s.budget.reserve = '10';
     s.budget.v2 = true;
   }
@@ -447,9 +449,10 @@ const isPro = () => !!(S.pro && S.pro.until >= todayIso());
 const trialEnd = () => S.creationTrialAt + SUB.trialDays * 86400000;
 const freeLeft = () => !S.creationTrialAt || Date.now() < trialEnd();
 function startCreationTrial() {
-  if (!isPro() && !S.creationTrialAt) S.creationTrialAt = Date.now();
+  if (!BETA_ACCESS && !isPro() && !S.creationTrialAt) S.creationTrialAt = Date.now();
 }
-const canCreate = () => isPro() || freeLeft();
+const BETA_ACCESS = true;
+const canCreate = () => BETA_ACCESS || isPro() || freeLeft();
 const b64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 async function verifyActivation(code) {
   const parts = String(code || '').split('.');
@@ -466,6 +469,7 @@ async function verifyActivation(code) {
   } catch (e) { return { ok: false, why: 'sig' }; }
 }
 function subStatusText() {
+  if (BETA_ACCESS) return T('Бесплатный доступ к бете', 'Free beta access');
   if (isPro()) return T('Подписка до ', 'Subscribed until ') + fmtDate(S.pro.until, { year: true });
   if (!S.creationTrialAt) return T('3 дня бесплатно с создания первой съёмки', '3 days free starting with your first shoot');
   if (freeLeft()) {
@@ -475,6 +479,7 @@ function subStatusText() {
   return T('Пробный период закончился', 'Your trial has ended');
 }
 function vPro() {
+  if (BETA_ACCESS) return '<div class="screen"><div class="top">' + backBtn('#/me') + '</div><h1 class="pad4">SET beta</h1><div class="card glow-pink"><h3>' + T('Бесплатный доступ', 'Free beta access') + '</h3><p>' + T('Во время тестирования все функции доступны бесплатно. Оплата не требуется. Будущие тарифы пока не утверждены.', 'All features are free during beta testing. No payment is required. Future pricing has not been finalized.') + '</p></div></div>' + nav('');
   const msg = T('Привет! Подписка SET оплачена. Мой код: ', 'Hi! I paid for SET. My code: ') + S.deviceId + (S.profile.phone ? T(', телефон: ', ', phone: ') + S.profile.phone : '') + (S.profile.name ? ' (' + S.profile.name + ')' : '');
   let h = '<div class="screen"><div class="top">' + backBtn('#/me') + '<span class="kicker">' + T('Подписка', 'Subscription') + '</span><span style="width:44px"></span></div>';
   h += '<h1 class="pad4">SET<br>' + T('организатору', 'for organisers') + '</h1>';
@@ -681,7 +686,7 @@ function vWelcome() {
     h += '<h1>' + T('Давай<br>знакомиться', 'Nice to<br>meet you') + '</h1><p class="muted" style="margin:0">' + T('Заполнишь один раз — дальше всё подставится само', 'Fill this in once — the rest fills itself in') + '</p>';
     h += '<div class="grid2">' + field(T('Имя', 'Name'), inp('profile.name', p.name, { ph: T('Как к тебе обращаться', 'Your name') })) + field(T('Город', 'City'), inp('profile.city', p.city, { ph: T('Твой город', 'City') })) + '</div>';
     h += field(T('Номер телефона · необязательно', 'Phone number · optional'), phoneInp({ b: 'profile.phone' }, p.phone)) + '<span class="tiny muted pad4" style="margin-top:-10px">' + T('Необязательно. Ты решаешь, добавлять ли номер в приглашение.', 'Optional. You choose whether to include your number in an invite.') + '</span>' +
-      field(T('Ник в Telegram', 'Telegram username'), '<input class="inp" data-b="profile.tg" data-tg="1" autocapitalize="off" autocorrect="off" value="' + esc(p.tg || '') + '" placeholder="@nick">');
+      field(T('Ник в Telegram · необязательно', 'Telegram username · optional'), '<input class="inp" data-b="profile.tg" data-tg="1" autocapitalize="off" autocorrect="off" value="' + esc(p.tg || '') + '" placeholder="@nick">');
     h += '<h2 style="margin-top:6px">' + T('Кто ты на съёмке?', 'What do you do on set?') + '</h2><span class="small muted pad4">' + T('Можно несколько', 'Pick as many as you like') + '</span>';
     ui.moreG = ui.moreG || {};
     GROUPS.forEach((g, gi) => {
@@ -830,7 +835,7 @@ function vNew() {
   if (!canCreate()) return '<div class="screen"><div class="top">' + backBtn('#/today') + '<span class="kicker">' + T('Новая съёмка', 'New shoot') + '</span><span style="width:44px"></span></div><h1 class="pad4">' + T('Три пробных дня закончились', 'Your three-day trial has ended') + '</h1><div class="card glow-pink"><span>' + T('Твои съёмки, люди и доход остаются с тобой. Чтобы создать следующий проект, оформи подписку — ', 'Your shoots, contacts, and income stay available. To create the next project, subscribe — ') + money(SUB.price) + T(' ₽ в месяц.', ' ₽ a month.') + '</span><a class="btn" href="#/pro">' + T('Оформить подписку', 'Subscribe') + '</a></div><span class="small muted pad4">' + T('Свою съёмку вручную можно добавить в календаре бесплатно.', 'You can still log your own shoots in the calendar for free.') + '</span></div>' + nav('');
   const n = ui.newKind;
   let h = '<div class="screen has-cta"><div class="top">' + backBtn('#/today') + '<span class="kicker">' + T('Новая съёмка', 'New shoot') + '</span></div>';
-  if (!isPro()) h += '<span class="badge warn" style="align-self:flex-start">' + esc(subStatusText()) + '</span>';
+  if (!BETA_ACCESS && !isPro()) h += '<span class="badge warn" style="align-self:flex-start">' + esc(subStatusText()) + '</span>';
   h += '<h1 class="pad4">' + T('Что<br>снимаем?', 'What are<br>we shooting?') + '</h1>' + tip('new');
   Object.keys(KINDS).forEach((k) => {
     const K = KINDS[k];
@@ -841,7 +846,7 @@ function vNew() {
     h += '<div class="card tight">' + [['mood', T('Мудборд', 'Moodboard')], ['timing', T('Тайминг', 'Schedule')], ['team', T('Команда', 'Team')], ['looks', T('Образы', 'Looks')], ['budget', T('Смета', 'Budget')], ['print', T('Вызывной лист для печати', 'Print sheet')]].map(([k, l]) => sw(l, '', m[k], 'toggleNewMod', k)).join('') + '</div>';
   }
   if (n) {
-    if (!S.creationTrialAt) h += '<p class="small pad4">' + T('С первого проекта начнутся 3 бесплатных дня. Затем для новых проектов понадобится подписка. Созданные проекты останутся доступны.', 'Your first project starts a three-day trial. Afterward, creating new projects requires a subscription. Existing projects stay available.') + '</p>';
+    if (!BETA_ACCESS && !S.creationTrialAt) h += '<p class="small pad4">' + T('С первого проекта начнутся 3 бесплатных дня. Затем для новых проектов понадобится подписка. Созданные проекты останутся доступны.', 'Your first project starts a three-day trial. Afterward, creating new projects requires a subscription. Existing projects stay available.') + '</p>';
     h += '<div class="card"><div class="grid2">' + field(n === 'personal' ? T('Клиент', 'Client') : n === 'creative' ? T('Название', 'Title') : T('Бренд / клиент', 'Brand / client'), inp('ui.newDraft.client', draft.client, { ph: n === 'personal' ? T('Имя клиента', 'Client name') : n === 'creative' ? 'TFP' : T('Название бренда', 'Brand') })) + field(n === 'custom' ? T('Название проекта', 'Project name') : T('Что снимаем', 'What'), inp('ui.newDraft.what', draft.what, { ph: n === 'custom' ? T('Например, показ коллекции', 'e.g. Runway show') : n === 'personal' ? T('например, портрет', 'e.g. portrait') : T('например, лукбук', 'e.g. lookbook') })) + '</div>' +
       '<div class="grid2">' + field(T('Дата', 'Date'), inp('ui.newDraft.date', draft.date, { type: 'date' })) + field(T('Сбор', 'Call time'), inp('ui.newDraft.call', draft.call, { type: 'time' })) + '</div></div>';
   }
@@ -999,8 +1004,8 @@ function pLooks(s) {
 function pBudget(s) {
   const t = budgetTotals(s);
   const row = (l, v, cls) => '<div class="row between small' + (cls ? ' ' + cls : '') + '"><span>' + l + '</span><b class="mono">' + v + '</b></div>';
-  let h = '<div class="card glow-pink" style="padding:22px;gap:8px"><span class="lock">' + I.lock + T('Смету видишь только ты. Заказчик увидит её, только когда ты отправишь', 'Only you and the client') + '</span><span class="small">' + T('Итого с резервом', 'Total in money') + '</span><span class="mono" style="font-size:38px;letter-spacing:-0.02em;line-height:1.05">' + money(t.total) + ' ₽</span>' +
-    row(T('Расходы без резерва', 'Lines in money'), money(t.money) + ' ₽') +
+  let h = '<div class="card glow-pink" style="padding:22px;gap:8px"><span class="lock">' + I.lock + T('Смету видишь только ты. Заказчик увидит её, только когда ты отправишь', 'Private until you share it') + '</span><span class="small">' + T('Итого с резервом', 'Total including contingency') + '</span><span class="mono" style="font-size:38px;letter-spacing:-0.02em;line-height:1.05">' + money(t.total) + ' ₽</span>' +
+    row(T('Расходы без резерва', 'Subtotal before contingency'), money(t.money) + ' ₽') +
     '<div class="row between small"><span class="row" style="gap:6px">' + T('Резерв', 'Contingency') + '<input class="inp mono" data-b="shoot:' + s.id + '.budget.reserve" data-r="1" inputmode="numeric" value="' + esc(s.budget.reserve) + '" style="width:64px;min-height:36px;padding:0 8px;font-size:14px" aria-label="' + T('Резерв, %', 'Contingency %') + '">%</span><b class="mono">' + money(t.reserve) + ' ₽</b></div>' +
     (t.barter ? row(T('Бартером и сертификатами', 'In barter and vouchers'), money(t.barter) + ' ₽') : '') +
     (t.refund ? row(T('На покупки с возвратом до съёмки', 'Refundable purchase — needed upfront'), money(t.refund) + ' ₽') : '') +
@@ -1014,7 +1019,7 @@ function pBudget(s) {
     const sm = ls.reduce((a, x) => a + lineMoney(x), 0);
     h += '<div class="row between pad4" style="margin-top:4px"><h3>' + esc(secName(k)) + '</h3><span class="mono small">' + money(sm) + ' ₽</span></div><div class="card tight">' +
       ls.map((x) => { const m = lineMoney(x), br = lineBarter(x), rf = lineRefund(x); const right = m ? money(m) + ' ₽' : rf ? money(rf) + ' ₽' : br ? money(br) + ' ₽' : (num(x.rate) || x.pay !== 'money' ? '' : '—');
-        return '<button class="li" data-a="editLine" data-s="' + s.id + '" data-x="' + x.id + '" style="align-items:flex-start"><span class="grow col" style="gap:2px"><b style="font-weight:600">' + esc(x.label || T('Без названия', 'Untitled')) + (x.q ? ' <span class="badge warn">?</span>' : '') + '</b>' + (x.desc ? '<span class="tiny muted">' + esc(x.desc) + '</span>' : '') + '<span class="tiny muted">' + (num(x.rate) ? esc((num(x.qty) || 1) + ' × ' + money(num(x.rate)) + ' ₽ / ' + unitName(x.unit)) + ' · ' : '') + esc(payName(x.pay || 'money')) + (br && m ? ' + ' + money(br) + ' ₽' : '') + '</span></span><span class="mono small" style="white-space:nowrap;padding-top:2px">' + right + '</span></button>'; }).join('') + '</div>';
+        return '<button class="li" data-a="editLine" data-s="' + s.id + '" data-x="' + x.id + '" style="align-items:flex-start"><span class="grow col" style="gap:2px"><b style="font-weight:600">' + esc(x.label || T('Без названия', 'Untitled')) + (x.q ? ' <span class="badge warn">?</span>' : '') + '</b>' + (x.desc ? '<span class="tiny muted">' + esc(x.desc) + '</span>' : '') + '<span class="tiny muted">' + (num(x.rate) ? esc((String(x.qty ?? '').trim() === '' ? 1 : num(x.qty)) + ' × ' + money(num(x.rate)) + ' ₽ / ' + unitName(x.unit)) + ' · ' : '') + esc(payName(x.pay || 'money')) + (br && m ? ' + ' + money(br) + ' ₽' : '') + '</span></span><span class="mono small" style="white-space:nowrap;padding-top:2px">' + right + '</span></button>'; }).join('') + '</div>';
   });
   h += '<div class="seg">' + SECTIONS.map(([k]) => '<button class="chip sm" data-a="addLine" data-s="' + s.id + '" data-x="' + k + '">+ ' + esc(secName(k)) + '</button>').join('') + '</div>';
   h += '<div class="grid2"><button class="btn soft" data-a="syncTeam" data-s="' + s.id + '">' + T('Перенести ставки из команды', 'Pull in the team') + '</button><button class="btn soft" data-a="shareBudget" data-s="' + s.id + '">' + T('Заказчику', 'To client') + '</button></div><button class="btn ghost" data-a="budgetCsv" data-s="' + s.id + '">' + T('Таблица CSV — открыть в Excel', 'CSV for Excel') + '</button>';
@@ -1244,6 +1249,7 @@ async function packJson(o) {
   return 'j' + B64S.enc(bytes);
 }
 async function unpackJson(str) {
+  if (typeof str !== 'string' || str.length > 2000000 || !/^[jz][A-Za-z0-9_-]+$/.test(str)) throw new Error('Invalid invitation');
   let u = B64S.dec(str.slice(1));
   if (str[0] === 'z') { const st = new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw')); u = new Uint8Array(await new Response(st).arrayBuffer()); }
   return JSON.parse(new TextDecoder().decode(u));
@@ -1350,8 +1356,8 @@ async function joinFrom(code) {
   if (originalHash.startsWith('#/join/') && location.hash !== originalHash) return;
   if (!d || d.v !== 1 || !d.s || !d.sid || ![d.s.team, d.s.timing, d.s.looks, d.s.mood].every(rows => rows == null || (Array.isArray(rows) && rows.every(row => row && typeof row === 'object')))) { toast(T('Не удалось открыть приглашение. Попроси прислать новую ссылку.', 'This link is broken — ask for a new one')); location.replace('#/today'); return; }
 
-  const id = importShared(d);
-  location.replace('#/p/' + id);
+  try { const id = importShared(d); location.replace('#/p/' + id); }
+  catch (e) { toast(T('Не удалось открыть приглашение. Попроси новую ссылку.', 'Could not open this invitation. Ask for a new link.')); location.replace('#/today'); }
 }
 const fmtStamp = (ms) => { if (!ms) return ''; const d = new Date(ms); return d.getDate() + ' ' + MON_S[L()][d.getMonth()] + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 function vGuest(s) {
@@ -1410,7 +1416,7 @@ function vMe() {
   const rl = p.roles.map(roleName).concat(p.ownRole ? [p.ownRole] : []).join(' · ');
   let h = '<div class="screen"><div class="top">' + backBtn('#/today') + '<a class="iconbtn" href="#/settings" aria-label="' + T('Настройки', 'Settings') + '">' + I.gear + '</a></div>';
   h += '<div class="row pad4" style="gap:14px"><span class="avatar" style="width:60px;height:60px;border-radius:30px;font-size:24px">' + esc(initials(p.name)) + '</span><span class="col grow" style="gap:2px"><b style="font-size:18px">' + esc(p.name || T('Без имени', 'No name')) + '</b><span class="small muted">' + esc(rl) + '</span></span><button class="btn sm soft" data-a="editProfile">' + T('Изменить', 'Edit') + '</button></div>';
-  h += '<a class="row between card" href="#/pro" style="flex-direction:row;text-decoration:none;color:inherit;padding:14px 18px"><span class="small">' + esc(subStatusText()) + '</span><span class="badge ' + (isPro() ? 'ok' : 'ink') + '">' + (isPro() ? 'SET Pro' : T('Подписка', 'Subscribe')) + '</span></a>';
+  h += '<a class="row between card" href="#/pro" style="flex-direction:row;text-decoration:none;color:inherit;padding:14px 18px"><span class="small">' + esc(subStatusText()) + '</span><span class="badge ' + (isPro() ? 'ok' : 'ink') + '">' + (BETA_ACCESS ? 'Beta' : isPro() ? 'SET Pro' : T('Подписка', 'Subscribe')) + '</span></a>';
   h += '<h1 class="pad4">' + T('Мои гонорары', 'My fees') + '</h1>' + tip('me');
   h += '<div class="chips">' + chip(MONTHS_N[L()][now.getMonth()], ui.per === 'month', 'setUi', 'per|month') + chip(String(now.getFullYear()), ui.per === 'year', 'setUi', 'per|year') + chip(T('Всё время', 'All time'), ui.per === 'all', 'setUi', 'per|all') + '</div>';
   h += '<div class="card glow-pink" style="padding:22px;gap:14px"><div class="col" style="gap:2px"><span class="tiny">' + T('Получено', 'Received') + '</span><span class="h1" style="font-family:var(--mono);font-size:42px;letter-spacing:-0.03em">' + money(earned) + ' ₽</span></div>' +
@@ -1473,7 +1479,7 @@ function vSheet() {
     if (S.profile.phone) h += option('invitePhone', T('Добавить мой телефон', 'Include my phone number'));
     if (S.profile.tg) h += option('inviteTg', T('Добавить мой Telegram', 'Include my Telegram'));
     if (member && memberPayText(member)) h += option('inviteTerms', T('Добавить условия оплаты', 'Include pay details') + ' · ' + memberPayText(member));
-    h += '<p class="small">' + T('Если ссылку перешлют, её сможет открыть другой человек. После изменений отправь новую ссылку.', 'Anyone with the link can open it. Send a new link when details change.') +
+    h += '<p class="small">' + T('Любой получатель ссылки сможет открыть её, даже после пересылки. Отозвать ссылку нельзя. Изменения не синхронизируются: отправь новую ссылку.', 'Anyone with the link can open it, including after forwarding. Links cannot be revoked. Changes do not sync; send a new link.') +
       '</p><button class="btn" data-a="prepareInvite">' + T('Посмотреть сообщение', 'Preview message') + '</button><button class="btn soft" data-a="closeSheet">' + T('Отмена', 'Cancel') + '</button>';
   }
   if (sh.type === 'share') {
@@ -1968,11 +1974,14 @@ const A = {
     download('set-income-' + todayIso() + '.csv', csv, 'text/csv');
   },
   exportJson: async () => {
-    S.lastBackup = todayIso(); S.backupSnooze = ''; save();
+    try {
     toast(T('Готовим резервную копию…', 'Preparing backup…'));
     const ids = []; S.shoots.forEach((s) => { (s.mood || []).forEach((x) => { if (x.kind === 'img') ids.push(x.id); }); s.looks.forEach((l) => { lookPics(l).forEach((x) => ids.push(x)); }); });
-    const media = {}; for (const id of ids) { const b = await mGet(id); if (b) media[id] = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); }
-    download('set-backup-' + todayIso() + '.json', JSON.stringify({ ...S, media }), 'application/json');
+    const media = {}; for (const id of ids) { const b = await mGet(id); if (b) media[id] = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(null); fr.onabort = () => r(null); fr.readAsDataURL(b); }); }
+    if (Object.values(media).some(v => !v)) throw new Error('Media read failed');
+    download('set-backup-' + todayIso() + '.json', JSON.stringify({ ...S, lastBackup: todayIso(), media }), 'application/json');
+    S.lastBackup = todayIso(); S.backupSnooze = ''; save();
+    } catch (e) { toast(T('Не удалось подготовить копию. Попробуй ещё раз.', 'Could not prepare backup. Please try again.')); }
   },
   importJson: () => $('#importFile').click(),
   wipe: async () => { if (!await askConfirm(T('Точно удалить все съёмки, людей и профиль? Это нельзя отменить.', 'Delete everything? This cannot be undone.'))) return; try {
@@ -2202,21 +2211,20 @@ async function makeOut(sid, kind) {
 
 
 /* --- support --- */
-const FAQ = [
-  ['Где хранятся мои данные?', 'Проекты хранятся в этом браузере. При отправке приглашения в ссылку попадает копия плана. В настройках можно скачать резервную копию.'],
-  ['Как поставить SET как приложение?', 'iPhone: открой в Safari, нажми «Поделиться» → «На экран Домой». Android: в Chrome меню ⋮ → «Добавить на главный экран». Заходи потом с иконки — так данные хранятся надёжнее.'],
-  ['Как позвать команду?', 'В проекте вкладка «Команда» → «Написать» у человека. Перед отправкой выбери, какие контакты и условия добавить. Команде ничего платить не нужно.'],
-  ['Тайминг поменялся — команда увидит?', 'Нажми «Поделиться с командой» ещё раз: по новой ссылке проект у всех обновится. Пока ссылка — это снимок на момент отправки.'],
-  ['Как распечатать карточки образов?', 'Вкладка «Образы» → «Карточки образов для печати» → «Отправить или распечатать» → «Напечатать».'],
-  ['Как убрать лишние поля?', 'Во вкладке «Образы» нажми «Настроить» и выключи то, что не нужно этой съёмке. Разделы проекта выключаются при создании съёмки.'],
-  ['Как оплатить подписку?', 'В настройках → «Подписка». Если что-то не получилось — напиши в поддержку, разберёмся.']];
+const FAQ = () => [
+  [T('Где хранятся мои данные?', 'Where is my data stored?'), T('На этом устройстве. Сохраняй резервные копии в настройках.', 'On this device. Export backups in Settings.')],
+  [T('Как установить SET?', 'How do I install SET?'), T('iPhone: Safari → Поделиться → На экран Домой. Android: Chrome → Добавить на главный экран.', 'iPhone: Safari → Share → Add to Home Screen. Android: Chrome → Add to Home screen.')],
+  [T('Как позвать команду?', 'How do I invite my crew?'), T('Открой проект и вкладку Команда. Выбери получателя и данные для отправки.', 'Open the project and Team tab. Choose a recipient and what to share.')],
+  [T('Как обновить расписание?', 'How do I update the schedule?'), T('Отправь новую ссылку. Получатель должен открыть её. Автоматической синхронизации нет.', 'Send a new link. The recipient must open it. Changes do not sync automatically.')],
+  [T('Сколько стоит SET?', 'How much does SET cost?'), T('Бета бесплатна. Будущие тарифы пока не утверждены.', 'The beta is free. Future pricing has not been finalized.')]
+];
 const deviceInfo = () => { const u = navigator.userAgent; const os = /iPhone|iPad/.test(u) ? 'iOS' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'другое'; const app = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches ? 'с экрана «Домой»' : 'в браузере'; return 'SET ' + VERSION + ' · ' + os + ' · ' + app; };
 function vHelp() {
   let h = '<div class="screen"><div class="top">' + backBtn('#/settings') + '<span class="kicker">' + T('Поддержка', 'Support') + '</span><span style="width:44px"></span></div><h1 class="pad4">' + T('Чем помочь?', 'How can<br>we help?') + '</h1>';
-  h += '<span class="small muted pad4">' + T('Расскажи, что не получилось, задай вопрос или предложи идею.', 'A real person answers — a producer who shoots too.') + '</span>';
+  h += '<span class="small muted pad4">' + T('Расскажи, что не получилось, задай вопрос или предложи идею.', 'Report a bug, ask a question or suggest an improvement.') + '</span>';
   h += '<div class="grid2"><button class="btn big" data-a="supportMsg" data-x="bug">' + T('Что-то сломалось', 'Something broke') + '</button><button class="btn soft big" data-a="supportMsg" data-x="idea">' + T('Есть идея', 'I have an idea') + '</button></div>';
   h += '<button class="btn ghost" data-a="supportMsg" data-x="ask">' + T('Просто вопрос', 'Just a question') + '</button>';
-  h += '<h3 class="pad4" style="margin-top:8px">' + T('Частые вопросы', 'FAQ') + '</h3><div class="card tight">' + FAQ.map((q) => '<details class="li" style="display:block"><summary style="cursor:pointer;font-weight:600;padding:4px 0">' + esc(q[0]) + '</summary><p class="small muted" style="margin:6px 0 4px">' + esc(q[1]) + '</p></details>').join('') + '</div>';
+  h += '<h3 class="pad4" style="margin-top:8px">' + T('Частые вопросы', 'FAQ') + '</h3><div class="card tight">' + FAQ().map((q) => '<details class="li" style="display:block"><summary style="cursor:pointer;font-weight:600;padding:4px 0">' + esc(q[0]) + '</summary><p class="small muted" style="margin:6px 0 4px">' + esc(q[1]) + '</p></details>').join('') + '</div>';
   h += '<span class="tiny muted pad4">' + esc(deviceInfo()) + '</span>';
   return h + '</div>' + nav('');
 }
@@ -2468,7 +2476,39 @@ document.addEventListener('keydown', (ev) => {
 $('#importFile').addEventListener('change', (ev) => {
   const f = ev.target.files[0]; if (!f) return;
   const r = new FileReader();
-  r.onload = async () => { try { const x = JSON.parse(r.result); if (x.v !== 1 || !Array.isArray(x.shoots)) throw new Error('bad'); if (!await askConfirm(T('Заменить текущие данные копией?', 'Replace current data with the backup?'))) return; const media = x.media || {}; delete x.media; const starts = [S.creationTrialAt, x.creationTrialAt].filter(v => Number.isFinite(v) && v > 0); S = Object.assign(fresh(), x); S.creationTrialAt = starts.length ? Math.min(...starts) : null; S.shoots.forEach(migrate); save(); Object.keys(media).forEach(async (id) => { const b = await (await fetch(media[id])).blob(); await mPut(id, b); }); toast(T('Копия загружена', 'Backup restored')); location.hash = '#/today'; render(); } catch (e) { toast(T('Это не похоже на копию SET', 'This is not a SET backup')); } };
+  r.onload = async () => {
+    try {
+      const x = JSON.parse(r.result);
+      const record = v => v && typeof v === 'object' && !Array.isArray(v);
+      if (!record(x) || x.v !== 1 || !Array.isArray(x.shoots) || !Array.isArray(x.people) || !record(x.profile) || !Array.isArray(x.profile.roles) || !['ru','en'].includes(x.lang)) throw new Error('Invalid backup');
+      for (const p of x.shoots) {
+        if (!record(p) || typeof p.id !== 'string' || !record(p.modules) || !['team','timing','looks','mood','checklist'].every(k => p[k] == null || (Array.isArray(p[k]) && p[k].every(record)))) throw new Error('Invalid project');
+      }
+      const media = x.media || {};
+      if (!record(media)) throw new Error('Invalid media');
+      delete x.media;
+      const next = Object.assign(fresh(), x);
+      next.shoots.forEach(migrate);
+      const blobs = [];
+      for (const [id, data] of Object.entries(media)) {
+        if (typeof data !== 'string' || !/^data:image\/[a-z0-9.+-]+;base64,/i.test(data)) throw new Error('Invalid image');
+        blobs.push([id, await (await fetch(data)).blob()]);
+      }
+      if (!await askConfirm(T('Заменить текущие данные копией? Сначала сохрани текущую копию.', 'Replace current data with this backup? Export your current data first.'))) return;
+      const starts = [S.creationTrialAt, x.creationTrialAt].filter(v => Number.isFinite(v) && v > 0);
+      next.creationTrialAt = starts.length ? Math.min(...starts) : null;
+      const db = await mdb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('img', 'readwrite');
+        for (const [id, blob] of blobs) tx.objectStore('img').put(blob, id);
+        tx.oncomplete = resolve; tx.onabort = () => reject(tx.error); tx.onerror = () => reject(tx.error);
+      });
+      localStorage.setItem(KEY, JSON.stringify(next));
+      S = next;
+      for (const id of Object.keys(urlCache)) { URL.revokeObjectURL(urlCache[id]); delete urlCache[id]; }
+      toast(T('Копия загружена', 'Backup restored')); location.hash = '#/today'; render();
+    } catch (e) { toast(T('Не удалось восстановить копию. Проверь файл и свободное место.', 'Could not restore backup. Check the file and available storage.')); }
+  };
   r.readAsText(f); ev.target.value = '';
 });
 window.addEventListener('hashchange', () => {
