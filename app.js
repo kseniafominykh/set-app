@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.23 beta';
+const VERSION = '0.15.24 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -758,17 +758,13 @@ function vToday() {
   const d = new Date();
   let h = '<div class="screen">';
   h += '<div class="top"><span class="logo">set</span><div class="row"><a class="iconbtn" href="#/settings" aria-label="' + T('Настройки', 'Settings') + '">' + I.gear + '</a><a class="avatar" href="#/me" aria-label="' + T('Профиль и доход', 'Profile and income') + '">' + esc(initials(S.profile.name)) + '</a></div></div>';
-  h += '<div class="col pad4" style="gap:4px"><span class="kicker">' + esc(WD_L[L()][d.getDay()]) + ', ' + fmtDate(t) + '</span><h1>' + (todays.length ? T('Сегодня<br>съёмка', 'Shoot<br>today') : (nextS ? T('Ближайшая<br>съёмка', 'Next shoot') : (firstShoot ? T('С чего начнём?', 'Where would you like to start?') : T('Нет предстоящих съёмок', 'No upcoming shoots')))) + '</h1></div>';
+  h += '<div class="col pad4" style="gap:4px"><span class="kicker">' + esc(WD_L[L()][d.getDay()]) + ', ' + fmtDate(t) + '</span><h1>' + (todays.length ? T('Сегодня<br>в планах', 'Today’s<br>schedule') : (nextS ? T('Ближайшее<br>дело', 'Coming up') : (firstShoot ? T('С чего начнём?', 'Where would you like to start?') : T('Нет предстоящих дел', 'No upcoming entries')))) + '</h1></div>';
 
-  const actions = '<div class="today-actions"><button class="btn" data-a="ownSheet">' + T('Добавить смену', 'Log a shoot') +
+  const actions = '<div class="today-actions"><button class="btn" data-a="ownSheet">' + T('Добавить дело', 'Add entry') +
     '</button><a class="btn soft" href="#/me">' + T('Мои гонорары', 'My fees') +
-    '</a><a class="btn ghost" href="#/new">' + T('Собрать съёмку', 'Plan a shoot') + '</a></div>';
+    '</a><a class="btn ghost" href="#/new">' + T('Создать проект', 'Create project') + '</a></div>';
   if (firstShoot) {
-    h += '<div class="card glow-pink"><h2>' + T('Посмотреть пример съёмки', 'Explore a sample shoot') +
-      '</h2><span>' + T('Открой лукбук с командой, расписанием и сметой.', 'See the crew, schedule and estimate for a lookbook shoot.') +
-      '</span><button class="btn" data-a="demo">' + T('Открыть пример', 'Open sample shoot') + '</button></div>' +
-      '<button class="btn soft" data-a="ownSheet">' + T('Записать смену и гонорар', 'Log a booking and fee') +
-      '</button><a class="btn soft" href="#/new">' + T('Организовать съёмку', 'Plan a shoot') + '</a>';
+    h += '<div class="card glow-pink"><h2>'+T('Организовать проект','Organize a project')+'</h2><span>'+T('Команда, референсы, расписание и смета.','Crew, references, schedule and budget.')+'</span><a class="btn" href="#/new">'+T('Создать проект','Create project')+'</a></div><div class="card glow-teal"><h2>'+T('Запланировать своё дело','Plan your own work')+'</h2><span>'+T('Съёмка, примерка, закупка, встреча или другая задача.','Shoot, fitting, sourcing, meeting or another task.')+'</span><button class="btn soft" data-a="ownSheet">'+T('Добавить дело','Add entry')+'</button></div>';
   } else if (!todays.length) h += actions;
   todays.forEach((s) => {
     if (s.src === 'guest') {
@@ -782,7 +778,7 @@ function vToday() {
     }
     if (s.src === 'own') {
       h += '<a class="card dashed today-invite" ' + workEntryAttrs(s) + '><span class="kicker">' +
-        T('Своя смена', 'Your shoot') + (s.call ? ' · ' + esc(s.call) : '') + '</span><h2>' + esc(titleOf(s)) +
+        calendarTypeName(s.calendarType) + (s.call ? ' · ' + esc(s.call) : '') + '</span><h2>' + esc(titleOf(s)) +
         '</h2>' + (s.address ? '<span class="small">' + esc(s.address) + '</span>' : '') + '</a>';
       return;
     }
@@ -817,7 +813,7 @@ function vProjects() {
   const past = list.filter((s) => isPast(s)).sort((a, b) => sortByDate(b, a));
   const shown = ui.filter === 'past' ? past : active;
   let h = '<div class="screen"><div class="top"><span class="logo">set</span><a class="avatar" href="#/me">' + esc(initials(S.profile.name)) + '</a></div><h1 class="pad4">' + T('Проекты', 'Projects') + '</h1>';
-  h += '<a class="btn" href="#/new">' + T('Собрать съёмку', 'Plan a shoot') + '</a>';
+  h += '<a class="btn" href="#/new">' + T('Создать проект', 'Create project') + '</a>';
   h += '<div class="chips">' + chip(T('Впереди', 'Upcoming') + ' · ' + active.length, ui.filter !== 'past', 'setUi', 'filter|active') + chip(T('Прошли', 'Past') + ' · ' + past.length, ui.filter === 'past', 'setUi', 'filter|past') + '</div>';
   if (!shown.length) h += '<div class="empty">' + (ui.filter === 'past' ? T('Здесь будут прошедшие съёмки', 'Past shoots will appear here') : T('Здесь будут твои проекты и приглашения на съёмки.', 'Your projects and shoot invitations will appear here.')) + '</div>';
   shown.forEach((s) => {
@@ -836,7 +832,7 @@ function vNew() {
   const n = ui.newKind;
   let h = '<div class="screen has-cta"><div class="top">' + backBtn('#/today') + '<span class="kicker">' + T('Новая съёмка', 'New shoot') + '</span></div>';
   if (!BETA_ACCESS && !isPro()) h += '<span class="badge warn" style="align-self:flex-start">' + esc(subStatusText()) + '</span>';
-  h += '<h1 class="pad4">' + T('Что<br>снимаем?', 'What are<br>we shooting?') + '</h1>' + tip('new');
+  h += '<h1 class="pad4">' + T('Какой у тебя<br>проект?', 'What kind of<br>project?') + '</h1>' + tip('new');
   Object.keys(KINDS).forEach((k) => {
     const K = KINDS[k];
     h += '<button class="card glow-' + K.glow + '" data-a="setUi" data-x="newKind|' + k + '" aria-pressed="' + (n === k) + '" style="text-align:left;border:2px solid ' + (n === k ? 'var(--ink)' : 'transparent') + '"><div class="row between"><h2>' + esc(L() === 'en' ? K.en : K.ru) + '</h2>' + (n === k ? '<span class="check on">✓</span>' : '') + '</div><span class="small">' + esc(K.sub[L() === 'en' ? 1 : 0]) + '</span></button>';
@@ -1229,7 +1225,7 @@ function vPeople() {
   h += '<input class="inp" type="search" data-b="ui.q" data-live="1" value="' + esc(ui.q || '') + '" placeholder="' + T('Имя, роль или @ник', 'Name, role or @handle') + '" aria-label="' + T('Поиск', 'Search') + '">';
   if (!contacts.length) h += '<div class="empty">' + T('Здесь будут контакты тех, кого ты добавишь в команду.', 'Everyone you shoot with lives here. People are added when you invite them to a project.') + '</div>';
   h += '<div class="card tight">' + list.map((p) => { const n = S.shoots.filter((s) => !s.demo && s.team.some((m) => m.pid === p.id)).length; return '<button class="li" data-a="editPerson" data-x="' + p.id + '"><span class="avatar sm soft">' + esc(initials(p.name)) + '</span><span class="grow"><b style="font-weight:600">' + esc(p.name) + '</b><br><span class="tiny muted">' + esc(roleName(p.role)) + (p.insta ? ' · ' + esc(p.insta.startsWith('@') ? p.insta : '@' + p.insta) : '') + '</span></span><span class="tiny muted mono">' + n + ' ' + T(plural(n, 'съёмка', 'съёмки', 'съёмок'), 'shoots') + '</span></button>'; }).join('') + '</div>';
-  h += '<button class="btn soft" data-a="editPerson" data-x="">' + T('+ Человек', '+ Person') + '</button></div>' + nav('people');
+  h += '<button class="btn soft" data-a="editPerson" data-x="">' + T('Добавить контакт', 'Add contact') + '</button></div>' + nav('people');
   return h;
 }
 
@@ -1415,7 +1411,7 @@ function vMe() {
   let h = '<div class="screen"><div class="top">' + backBtn('#/today') + '<a class="iconbtn" href="#/settings" aria-label="' + T('Настройки', 'Settings') + '">' + I.gear + '</a></div>';
   h += '<div class="row pad4" style="gap:14px"><span class="avatar" style="width:60px;height:60px;border-radius:30px;font-size:24px">' + esc(initials(p.name)) + '</span><span class="col grow" style="gap:2px"><b style="font-size:18px">' + esc(p.name || T('Без имени', 'No name')) + '</b><span class="small muted">' + esc(rl) + '</span></span><button class="btn sm soft" data-a="editProfile">' + T('Изменить', 'Edit') + '</button></div>';
   h += '<div class="card"><span class="small">' + esc([p.city,p.workLocations,p.workLanguages].filter(Boolean).join(' · ')) + '</span><button class="btn soft" data-a="shareProfile">' + T('Поделиться профессиональной карточкой','Share professional card') + '</button></div>';
-  h += '<a class="row between card" href="#/pro" style="flex-direction:row;text-decoration:none;color:inherit;padding:14px 18px"><span class="small">' + esc(subStatusText()) + '</span><span class="badge ' + (isPro() ? 'ok' : 'ink') + '">' + (BETA_ACCESS ? 'Beta' : isPro() ? 'SET Pro' : T('Подписка', 'Subscribe')) + '</span></a>';
+  if (!BETA_ACCESS) h += '<a class="row between card" href="#/pro" style="flex-direction:row;text-decoration:none;color:inherit;padding:14px 18px"><span class="small">' + esc(subStatusText()) + '</span><span class="badge ' + (isPro() ? 'ok' : 'ink') + '">' + (BETA_ACCESS ? 'Beta' : isPro() ? 'SET Pro' : T('Подписка', 'Subscribe')) + '</span></a>';
   h += '<h1 class="pad4">' + T('Мои гонорары', 'My fees') + '</h1>' + tip('me');
   h += '<div class="chips">' + chip(MONTHS_N[L()][now.getMonth()], ui.per === 'month', 'setUi', 'per|month') + chip(String(now.getFullYear()), ui.per === 'year', 'setUi', 'per|year') + chip(T('Всё время', 'All time'), ui.per === 'all', 'setUi', 'per|all') + '</div>';
   h += '<div class="chips">' + currencies.map(c => chip(c, c === selectedCurrency, 'setUi', 'incomeCurrency|' + c)).join('') + '</div>';
@@ -1446,7 +1442,7 @@ function vSettings() {
   h += notifCard(false);
   h += '<div class="card tight">' + sw(T('Подсказки в приложении', 'Coaching tips'), T('короткие подсказки на каждом экране', 'short tips on each screen'), !S.tipsOff, 'toggleTips', '') + '</div>' + (S.seenTips && Object.keys(S.seenTips).length && !S.tipsOff ? '<button class="textbtn" style="align-self:flex-start" data-a="resetTips">' + T('Показать подсказки заново', 'Show tips again') + '</button>' : '');
   h += '<div class="card glow-teal"><h3>' + T('Как добавить SET на экран «Домой»', 'Install on your phone') + '</h3><span class="small">' + T('iPhone: в Safari нажми «Поделиться» → «На экран Домой». Android: в Chrome меню ⋮ → «Добавить на главный экран». SET откроется как приложение и будет работать без интернета.', 'iPhone: in Safari tap Share → Add to Home Screen. Android: Chrome menu ⋮ → Add to Home screen.') + '</span></div>';
-  h += '<a class="card glow-pink" href="#/pro" style="text-decoration:none;color:inherit"><h3>' + T('Подписка', 'Subscription') + '</h3><span class="small">' + esc(subStatusText()) + '</span></a>';
+  if (!BETA_ACCESS) h += '<a class="card glow-pink" href="#/pro" style="text-decoration:none;color:inherit"><h3>' + T('Подписка', 'Subscription') + '</h3><span class="small">' + esc(subStatusText()) + '</span></a>';
   h += '<div class="card"><h3>' + T('Резервная копия', 'Backup') + '</h3><span class="small muted">' + (S.lastBackup ? T('Последняя копия: ', 'Last backup: ') + relDay(S.lastBackup) + '. ' : T('Копию ещё не сохраняли. ', 'No backup yet. ')) + T('Все данные хранятся только в этом телефоне. Сохраняй копию раз в неделю — и перед сменой телефона.', 'Your data lives only on this device. Save a backup weekly.') + '</span><div class="grid2"><button class="btn soft" data-a="exportJson">' + T('Сохранить копию', 'Save backup') + '</button><button class="btn soft" data-a="importJson">' + T('Загрузить копию', 'Restore') + '</button></div></div>';
   h += '<div class="card"><h3>' + T('Пример', 'Example') + '</h3><span class="small muted">' + T('Посмотри, как выглядят команда, смета и расписание в готовом проекте.', 'Adds sample shoots to explore.') + '</span><button class="btn soft" data-a="demo">' + T('Открыть пример', 'Add example') + '</button></div>';
   h += '<div class="card"><h3>' + T('Начать с чистого листа', 'Start over') + '</h3><button class="btn danger" data-a="wipe">' + T('Удалить проекты и профиль', 'Delete projects and profile') + '</button></div>';
@@ -1522,20 +1518,21 @@ function vSheet() {
   if (sh.type === 'own' || sh.type === 'income') {
     const s = sh.data;
     const own = s.src === 'own';
-    h += '<div class="row between"><h2>' + (sh.isNew ? T('Запись в календаре', 'Calendar entry') : esc(titleOf(s))) + '</h2><button class="iconbtn" data-a="closeSheet" aria-label="' + T('Закрыть', 'Close') + '">' + I.x + '</button></div>';
+    h += '<div class="row between"><h2>' + (sh.isNew ? T('Новое дело', 'New entry') : esc(titleOf(s))) + '</h2><button class="iconbtn" data-a="closeSheet" aria-label="' + T('Закрыть', 'Close') + '">' + I.x + '</button></div>';
     if (own) h += field(T('Название', 'Title'), '<input class="inp" id="oTitle" value="' + esc(s.client || s.what ? titleOf(s) : '') + '" placeholder="' + T('Например, примерка у стилиста', 'e.g. Wardrobe fitting') + '">') +
       field(T('Дата', 'Date'), '<input class="inp" type="date" id="oDate" value="' + esc(s.date) + '" data-a2="ownDate">') + calendarFields(s, true) +
       '<div class="grid2">' + field(T('Сбор', 'Call'), '<input class="inp mono" type="time" data-time="1" id="oCall" value="' + esc(s.call) + '">') + field(T('Конец', 'Wrap'), '<input class="inp mono" type="time" data-time="1" id="oEnd" value="' + esc(s.end || '') + '">') + '</div><span class="tiny muted">' + T('По времени начала и окончания SET посчитает часы на площадке.', 'Call and wrap give your hours on set — for your recap') + '</span>';
     if (own) h += field(T('Связь с проектом','Linked project'), '<select class="inp" id="oProject"><option value="">'+T('Личное дело','Personal task')+'</option>'+S.shoots.filter(p=>p.src==='set'&&!p.demo).map(p=>'<option value="'+esc(p.id)+'"'+(s.projectId===p.id?' selected':'')+'>'+esc(titleOf(p))+'</option>').join('')+'</select>');
     if (own) h += field(T('Адрес или место', 'Address or location'), '<input class="inp" id="oAddress" value="' + esc(s.address || '') + '">');
     if (own) h += '<span id="ownCalendarConflict" class="small muted" role="status">' + esc(ownCalendarWarning(s)) + '</span>';
-    if (own && sh.isNew) h += field(T('Валюта','Currency'), currencySelect(s.currency, 'id="oCurrency"'));
+    if (own) h += '<details '+((s.my.fee || s.my.barter || (s.calendarType||'shoot')==='shoot')?'open':'')+'><summary style="padding:12px 0;cursor:pointer">'+T('Гонорар и условия работы · необязательно','Fees and work details · optional')+'</summary><div class="col">';
+    if (own) h += field(T('Валюта','Currency'), currencySelect(s.currency, 'id="oCurrency"'));
     h += '<div class="grid2">' + field(T('Роль', 'Role'), roleSelect('', s.my.role).replace('data-b=""', 'id="oRole"')) + field(T('Деньгами', 'Money') + currencySuffix(s.currency), '<input class="inp mono" inputmode="numeric" id="oFee" value="' + esc(s.my.fee) + '" placeholder="0">') + '</div>' +
       '<div class="chips">' + ['money', 'barter', 'mix', 'tfp'].map((k) => '<button class="chip sm" data-a="sheetPay" data-x="' + k + '" aria-pressed="' + ((s.my.pay || 'money') === k) + '">' + esc(payName(k)) + '</button>').join('') + '</div>' +
       (['barter', 'cert', 'mix'].includes(s.my.pay) ? field(T('Сумма бартера или сертификата', 'Barter / voucher value') + currencySuffix(s.currency), '<input class="inp mono" inputmode="numeric" id="oBarter" value="' + esc(s.my.barter || '') + '">') : '') +
       '<div class="row between"><span>' + T('Смен', 'Shifts') + '</span><span class="row"><button class="iconbtn" data-a="sheetShift" data-x="-1">−</button><span class="mono" id="oShifts" style="min-width:24px;text-align:center">' + s.my.shifts + '</span><button class="iconbtn" data-a="sheetShift" data-x="1">+</button></span></div>' +
       '<div class="row wrap"><button class="chip sm" data-a="sheetFlag" data-x="paid" aria-pressed="' + !!s.my.paid + '">' + (s.my.paid ? T('✓ Деньги пришли', '✓ Paid') : T('Жду гонорар', 'Awaiting')) + '</button></div>' +
-      '<input class="inp" id="oNote" value="' + esc(s.my.note) + '" placeholder="' + T('Заметка: аванс, переработка', 'Note: advance, overtime') + '">' +
+      (own ? '</div></details>' : '') + '<input class="inp" id="oNote" value="' + esc(s.my.note) + '" placeholder="' + T('Заметка к делу', 'Entry notes') + '">' +
       '<button class="btn big" data-a="saveOwn">' + T('Сохранить', 'Save') + '</button>' + (!sh.isNew && own ? '<button class="btn danger" data-a="deleteOwn">' + T('Удалить', 'Delete') + '</button>' : '') + (!own ? '<a class="btn ghost" href="#/p/' + s.id + '">' + T('Открыть проект', 'Open project') + '</a>' : '');
   }
   if (sh.type === 'line') {
@@ -1974,15 +1971,16 @@ const A = {
   sheetFlag: (el) => { const d = ui.sheet.data; keepOwnInputs(); d.my[el.dataset.x] = !d.my[el.dataset.x]; render(); },
   saveOwn: () => {
     keepOwnInputs(); const d = ui.sheet.data;
+    if (d.src === 'own' && !d.client && !d.what) { toast(T('Добавь название дела','Enter an entry title')); return; }
     if (d.src === 'own' && !d.date) { toast(T('Выбери дату', 'Set a date')); return; }
     const i = S.shoots.findIndex((x) => x.id === d.id);
     if (i >= 0) S.shoots[i] = d; else S.shoots.push(d);
     save(); toast(T('Сохранено', 'Saved')); closeSheet();
   },
-  deleteOwn: async () => { if (!await askConfirm(T('Удалить эту съёмку?', 'Delete this shoot?'))) return; S.shoots = S.shoots.filter((x) => x.id !== ui.sheet.data.id); save(); closeSheet(); },
+  deleteOwn: async () => { if (!await askConfirm(T('Удалить эту запись?', 'Delete this entry?'))) return; S.shoots = S.shoots.filter((x) => x.id !== ui.sheet.data.id); save(); closeSheet(); },
   exportCsv: () => {
-    const rows = [[T('Дата', 'Date'), T('Съёмка', 'Shoot'), T('Роль', 'Role'), T('Смен', 'Shifts'), T('Сумма', 'Amount'), T('Оплачено', 'Paid'), T('Чек', 'Receipt'), T('Источник', 'Source'), T('Заметка', 'Note')]];
-    myEntries().forEach((s) => rows.push([s.date, titleOf(s), roleName(s.my.role), s.my.shifts, myMoney(s) + (myBarter(s) ? ' + ' + payName(s.my.pay) + ' ' + myBarter(s) : ''), s.my.paid ? 1 : 0, s.my.check ? 1 : 0, s.src === 'own' ? 'own' : 'SET', s.my.note || '']));
+    const rows = [[T('Дата', 'Date'), T('Съёмка', 'Shoot'), T('Роль', 'Role'), T('Смен', 'Shifts'), T('Сумма', 'Amount'), T('Валюта','Currency'), T('Оплачено', 'Paid'), T('Источник', 'Source'), T('Заметка', 'Note')]];
+    myEntries().forEach((s) => rows.push([s.date, titleOf(s), roleName(s.my.role), s.my.shifts, myMoney(s) + (myBarter(s) ? ' + ' + payName(s.my.pay) + ' ' + myBarter(s) : ''), currencyCode(s.currency), s.my.paid ? 1 : 0, s.src === 'own' ? 'own' : 'SET', s.my.note || '']));
     const csv = '﻿' + rows.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\n');
     download('set-income-' + todayIso() + '.csv', csv, 'text/csv');
   },
