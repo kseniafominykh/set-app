@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.27 beta';
+const VERSION = '0.15.28 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -874,23 +874,10 @@ function vProject(id, tab) {
   return h;
 }
 
-function reminderCall(s) { return (s.src==='guest' ? s.team.find(m=>m.id===s.guest?.me)?.call : '') || s.call; }
-function reminderCard(s) {
-  if (!s.date || mins(reminderCall(s))==null) return '<div class="card"><span class="small muted">'+T('Напоминание можно добавить, когда известны дата и время сбора.','Add a reminder once the date and call time are known.')+'</span></div>';
-  return '<div class="card"><h3>'+T('Напоминание о съёмке','Shoot reminder')+'</h3><span class="small">'+T('За 2 часа до сбора в ','2 hours before your call at ')+esc(reminderCall(s))+'. '+T('Сохрани событие в календаре телефона и проверь уведомление. Время — местное для съёмки.','Save the event in your phone calendar and check the alert. Time is local to the shoot.')+'</span><button class="btn soft" data-a="shootReminder" data-s="'+esc(s.id)+'">'+T('Добавить в календарь','Add to calendar')+'</button></div>';
-}
-function reminderIcs(s) {
-  const clean=v=>String(v||'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
-  const start=s.date.replace(/-/g,'')+'T'+reminderCall(s).replace(':','')+'00';
-  const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
-  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SET//Shoot reminder//EN','BEGIN:VEVENT','UID:'+clean(s.id)+'@set-app','DTSTAMP:'+stamp,'DTSTART:'+start,'SUMMARY:'+clean(titleOf(s)),'LOCATION:'+clean([s.place,s.address].filter(Boolean).join(', ')),'BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-PT2H','DESCRIPTION:'+clean(titleOf(s)),'END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n');
-}
-
 function pMain(s) {
   const b = 'shoot:' + s.id;
   let h = '';
   h += '<div class="card"><h3>'+T('Материалы проекта','Project materials')+'</h3><div class="grid2">'+(s.modules.mood!==false?'<a class="btn soft" href="#/p/'+esc(s.id)+'/mood">'+T('Мудборд','Moodboard')+' · '+(s.mood||[]).length+'</a>':'')+(s.modules.budget?'<a class="btn soft" href="#/p/'+esc(s.id)+'/budget">'+T('Смета','Budget')+' · '+money(budgetTotals(s).total)+currencySuffix(s.currency)+'</a>':'')+(s.modules.print?'<a class="btn soft" href="#/p/'+esc(s.id)+'/print">'+T('Материалы для печати','Print materials')+'</a>':'')+(s.modules.looks?'<a class="btn soft" href="#/p/'+esc(s.id)+'/looks">'+T('Карточки образов','Look cards')+'</a>':'')+'</div></div>';
-  h += reminderCard(s);
   const hs = hints(s);
   if (hs.length) {
     hs.slice(0, 2).forEach((x) => { h += '<div class="hint"><span class="dot"></span><span class="grow">' + esc(x.text) + '</span>' + (x.act && x.act !== 'tab' ? '<button class="btn sm soft" data-a="' + x.act + '" data-x="' + esc(x.arg || '') + '" data-s="' + s.id + '">' + esc(x.label) + '</button>' : x.act === 'tab' && x.arg !== 'main' ? '<button class="btn sm soft" data-a="go" data-x="#/p/' + s.id + '/' + x.arg + '">' + esc(x.label) + '</button>' : '') + '</div>'; });
@@ -1368,7 +1355,7 @@ function vGuest(s) {
     (addr ? esc(addr) : T('Адрес уточняется', 'Location to be confirmed')) + '</span>' +
     (addr ? '<a class="btn soft sm" target="_blank" rel="noopener" href="' + esc(map) + '">' + T('Открыть карту', 'Open map') + '</a>' : '') + '</div>';
   if (me?.note) h += '<div class="guest-note"><span class="small muted">' + T('Заметка для тебя', 'Note for you') + '</span><span>' + esc(me.note) + '</span></div>';
-  h += '</section>' + reminderCard(s);
+  h += '</section>';
   if (s.timing.length || from.tg || from.phone) h += '<div class="project-actions">' + (s.timing && s.timing.length ? '<a class="btn sm" href="#/p/' + s.id + '/onset">' + T('На площадке', 'On set') + '</a>' : '') + (from.tg ? '<a class="btn sm soft" href="https://t.me/' + esc(tgNick(from.tg).slice(1)) + '" target="_blank" rel="noopener">Telegram</a>' : '') + (from.phone ? '<a class="btn sm soft" href="tel:' + esc(String(from.phone).replace(/[^\d+]/g, '')) + '">' + T('Позвонить', 'Call') + '</a>' : '') + '</div>';
   if (chg.size) h += '<div class="hint" style="background:rgba(74,130,230,.12)"><span class="ndot" style="margin:5px 0 0"></span><span class="grow">' + T('Изменения для тебя отмечены голубой точкой.', 'Changes that affect you are marked with a blue dot.') + '</span><button class="btn sm soft" data-a="guestSeen" data-s="' + s.id + '">' + T('Понятно', 'Got it') + '</button></div>';
   if ((me?.call && s.call && me.call !== s.call) || s.end) h += '<div class="row wrap pad4 small muted">' +
@@ -1443,7 +1430,6 @@ function vSettings() {
   h += '<div class="card"><h3>' + T('Язык', 'Language') + '</h3><div class="chips">' + chip('Русский', S.lang === 'ru', 'lang', 'ru') + chip('English', S.lang === 'en', 'lang', 'en') + '</div></div>';
   h += '<a class="card glow-lemon" href="#/help" style="text-decoration:none;color:inherit"><h3>' + T('Поддержка и вопросы', 'Support & FAQ') + '</h3><span class="small">' + T('Вопросы по SET, ошибки и идеи', 'Bug, idea or question — a real person answers') + '</span></a>';
   h += '<button class="btn soft" data-a="replayTour">' + T('Знакомство с SET', 'Explore SET') + '</button>';
-  h += '<div class="card"><h3>'+T('Напоминания о съёмках','Shoot reminders')+'</h3><span class="small">'+T('Добавь съёмку в календарь телефона из проекта или приглашения. В событии предусмотрено напоминание за 2 часа. Проверь его при сохранении.','Add the shoot to your phone calendar from the project or invitation. The event includes a 2-hour alert; check it when saving.')+'</span></div>';
   h += '<div class="card tight">' + sw(T('Подсказки в приложении', 'Coaching tips'), T('короткие подсказки на каждом экране', 'short tips on each screen'), !S.tipsOff, 'toggleTips', '') + '</div>' + (S.seenTips && Object.keys(S.seenTips).length && !S.tipsOff ? '<button class="textbtn" style="align-self:flex-start" data-a="resetTips">' + T('Показать подсказки заново', 'Show tips again') + '</button>' : '');
   h += '<div class="card glow-teal"><h3>' + T('Как добавить SET на экран «Домой»', 'Install on your phone') + '</h3><span class="small">' + T('iPhone: в Safari нажми «Поделиться» → «На экран Домой». Android: в Chrome меню ⋮ → «Добавить на главный экран». SET откроется как приложение и будет работать без интернета.', 'iPhone: in Safari tap Share → Add to Home Screen. Android: Chrome menu ⋮ → Add to Home screen.') + '</span></div>';
   if (!BETA_ACCESS) h += '<a class="card glow-pink" href="#/pro" style="text-decoration:none;color:inherit"><h3>' + T('Подписка', 'Subscription') + '</h3><span class="small">' + esc(subStatusText()) + '</span></a>';
@@ -1710,7 +1696,6 @@ async function drawRecap(cv, d, o) {
 
 /* ---------- actions ---------- */
 const A = {
-  shootReminder: (el) => {const s=getShoot(el.dataset.s);if(s?.date && mins(reminderCall(s))!=null)download('set-shoot.ics',reminderIcs(s),'text/calendar;charset=utf-8');},
   projectTask: (el)=>{A.ownSheet({dataset:{x:getShoot(el.dataset.s)?.date||todayIso()}});ui.sheet.data.projectId=el.dataset.s;ui.sheet.data.calendarType='prep';render();},
   shareProfile: () => {
     const p = S.profile;
