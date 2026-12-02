@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.33 beta';
+const VERSION = '0.15.34 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -753,11 +753,10 @@ function vToday() {
   h += '<div class="col pad4" style="gap:4px"><span class="kicker">' + esc(WD_L[L()][d.getDay()]) + ', ' + fmtDate(t) + '</span><h1>' + (todays.length ? T('Сегодня<br>в планах', 'Today’s<br>schedule') : (nextS ? T('Ближайшее<br>дело', 'Coming up') : (firstShoot ? T('С чего начнём?', 'Where would you like to start?') : T('Нет предстоящих дел', 'No upcoming entries')))) + '</h1></div>';
 
   const actions = '<div class="today-actions"><button class="btn" data-a="ownSheet">' + T('Добавить дело', 'Add entry') +
-    '</button><a class="btn soft" href="#/me">' + T('Мои гонорары', 'My fees') +
-    '</a><a class="btn ghost" href="#/new">' + T('Создать проект', 'Create project') + '</a></div>';
+    '</button><a class="btn soft" href="#/new">' + T('Создать проект', 'Create project') + '</a></div>';
   if (firstShoot) {
     h += '<div class="card glow-pink"><h2>'+T('Организовать проект','Organize a project')+'</h2><span>'+T('Команда, референсы, расписание и смета.','Crew, references, schedule and budget.')+'</span><a class="btn" href="#/new">'+T('Создать проект','Create project')+'</a></div><div class="card glow-teal"><h2>'+T('Запланировать своё дело','Plan your own work')+'</h2><span>'+T('Съёмка, примерка, закупка, встреча или другая задача.','Shoot, fitting, sourcing, meeting or another task.')+'</span><button class="btn soft" data-a="ownSheet">'+T('Добавить дело','Add entry')+'</button></div>';
-  } else if (!todays.length) h += actions;
+  }
   todays.forEach((s) => {
     if (s.src === 'guest') {
       const member = s.team.find(m => m.id === s.guest.me);
@@ -774,13 +773,13 @@ function vToday() {
         '</h2>' + (s.address ? '<span class="small">' + esc(s.address) + '</span>' : '') + '</a>';
       return;
     }
-    h += '<div class="card glow-lemon" style="padding:22px"><span class="kicker">' + T('Сегодня', 'Today') + ' · ' + T('сбор', 'call') + ' ' + esc(s.call) + '</span><h2>' + esc(titleOf(s)) + '</h2><span class="small">' + esc([s.place, s.address].filter(Boolean).join(', ')) + '</span><div class="row"><a class="btn grow" href="#/p/' + s.id + '/onset">' + T('На площадке', 'On-set mode') + '</a><a class="btn ghost" href="#/p/' + s.id + '/print">' + T('Материалы для печати', 'Print materials') + '</a></div></div>';
+    h += '<div class="card glow-lemon" style="padding:22px"><span class="kicker">' + T('Сегодня', 'Today') + ' · ' + T('сбор', 'call') + ' ' + esc(s.call) + '</span><a href="#/p/' + esc(s.id) + '" style="color:inherit;text-decoration:none"><h2>' + esc(titleOf(s)) + '</h2></a><span class="small">' + esc([s.place, s.address].filter(Boolean).join(', ')) + '</span><div class="row"><a class="btn grow" href="#/p/' + s.id + '">'+T('Открыть проект','Open project')+'</a><a class="btn soft" href="#/p/' + s.id + '/onset">' + T('На площадке', 'On-set mode') + '</a><a class="btn ghost" href="#/p/' + s.id + '/print">' + T('Материалы для печати', 'Print materials') + '</a></div></div>';
   });
   if (nextS && nextS.date !== t) {
     const dd = parseIso(nextS.date);
-    h += '<a class="card ' + (nextS.src === 'own' ? 'dashed' : 'glow-pink') + '" ' + workEntryAttrs(nextS) + ' style="text-decoration:none;color:inherit;padding:22px"><div class="row between"><span class="kicker">' + T('Следующая', 'Next') + ' · ' + relDay(nextS.date) + '</span><span class="badge">' + esc(L() === 'en' ? KINDS[nextS.kind]?.en || '' : KINDS[nextS.kind]?.ru || '') + '</span></div><div class="row" style="align-items:flex-end;gap:14px"><span class="big-date" style="font-size:64px">' + dd.getDate() + '</span><span class="big-date" style="font-size:30px;padding-bottom:6px">' + MON_S[L()][dd.getMonth()].toUpperCase() + '</span></div><h2>' + esc(titleOf(nextS)) + '</h2><span class="small">' + (nextS.src === 'guest' ? T('тебе к', 'your call') : T('сбор', 'call')) + ' ' + esc(callFor(nextS) || T('уточняется', 'TBC')) + (nextS.end ? '–' + esc(nextS.end) : '') + (nextS.place ? ' · ' + esc(nextS.place) : '') + (nextS.src !== 'own' && nextS.team.length ? ' · ' + nextS.team.length + ' ' + T(plural(nextS.team.length, 'человек', 'человека', 'человек'), 'people') : '') + '</span></a>';
+    h += '<a class="card ' + (nextS.src === 'own' ? 'dashed' : 'glow-pink') + '" ' + workEntryAttrs(nextS) + ' style="text-decoration:none;color:inherit;padding:22px"><div class="row between"><span class="kicker">' + T('Следующее дело', 'Next entry') + ' · ' + relDay(nextS.date) + '</span><span class="badge">' + esc(L() === 'en' ? KINDS[nextS.kind]?.en || '' : KINDS[nextS.kind]?.ru || '') + '</span></div><div class="row" style="align-items:flex-end;gap:14px"><span class="big-date" style="font-size:64px">' + dd.getDate() + '</span><span class="big-date" style="font-size:30px;padding-bottom:6px">' + MON_S[L()][dd.getMonth()].toUpperCase() + '</span></div><h2>' + esc(titleOf(nextS)) + '</h2><span class="small">' + (nextS.src === 'guest' ? T('Тебе к', 'Your call') : nextS.src === 'own' ? T('Начало', 'Start') : T('Сбор', 'Call')) + ' ' + esc(callFor(nextS) || T('уточняется', 'TBC')) + (nextS.end ? '–' + esc(nextS.end) : '') + (nextS.place ? ' · ' + esc(nextS.place) : '') + (nextS.src !== 'own' && nextS.team.length ? ' · ' + nextS.team.length + ' ' + T(plural(nextS.team.length, 'человек', 'человека', 'человек'), 'people') : '') + '</span></a>';
   }
-  if (todays.length) h += actions;
+  if (!firstShoot) h += actions;
   h += safetyCard();
   h += recapBanner();
   if (S.shoots.some(s => !s.demo)) h += tip('today');
@@ -789,8 +788,8 @@ function vToday() {
     h += '<h3 class="pad4">' + T('Сейчас важно', 'Worth doing now') + '</h3>';
     all.slice(0, 3).forEach((x) => { h += '<div class="hint"><span class="dot"></span><div class="col grow" style="gap:6px"><span class="tiny muted">' + esc(titleOf(x.s)) + '</span><span>' + esc(x.text) + '</span></div>' + (x.act ? '<button class="btn sm soft" data-a="' + x.act + '" data-x="' + esc(x.arg || '') + '" data-s="' + x.s.id + '">' + esc(x.label) + '</button>' : '<a class="btn sm soft" href="#/p/' + x.s.id + '">' + T('Открыть', 'Open') + '</a>') + '</div>'; });
   }
-  if (up.length > 1) {
-    h += '<h3 class="pad4">' + T('Дальше', 'Coming up') + '</h3><div class="card tight">' + up.slice(nextS && nextS.date !== t ? 1 : 0).filter((s) => s.date !== t).slice(0, 5).map((s) => '<a class="li" ' + workEntryAttrs(s) + '><span class="mono small" style="min-width:58px">' + esc(fmtDate(s.date).replace(/ \d{4}$/, '')) + '</span><span class="grow"><b style="font-weight:600">' + esc(titleOf(s)) + (gChg(s).length ? ndot() : '') + '</b><br><span class="tiny muted">' + (s.src === 'guest' ? T('тебе к', 'your call') : T('сбор', 'call')) + ' ' + esc(callFor(s) || T('уточняется', 'TBC')) + '</span></span>' + I.next.replace('<svg', '<svg width="18" height="18"') + '</a>').join('') + '</div>';
+  if (up.some(s => s.date !== t && s.id !== nextS?.id)) {
+    h += '<h3 class="pad4">' + T('Дальше', 'Coming up') + '</h3><div class="card tight">' + up.filter(s => s.date !== t && s.id !== nextS?.id).slice(0, 5).map((s) => '<a class="li" ' + workEntryAttrs(s) + '><span class="mono small" style="min-width:58px">' + esc(fmtDate(s.date).replace(/ \d{4}$/, '')) + '</span><span class="grow"><b style="font-weight:600">' + esc(titleOf(s)) + (gChg(s).length ? ndot() : '') + '</b><br><span class="tiny muted">' + (s.src === 'guest' ? T('тебе к', 'your call') : T('сбор', 'call')) + ' ' + esc(callFor(s) || T('уточняется', 'TBC')) + '</span></span>' + I.next.replace('<svg', '<svg width="18" height="18"') + '</a>').join('') + '</div>';
   }
   h += '<a class="tiny muted pad4" href="#/help" style="align-self:center;text-decoration:underline;margin-top:4px;min-height:44px;display:inline-flex;align-items:center;padding:0 12px">' + T('Помощь с SET', 'Need help? Write to us') + '</a>';
   h += '</div>' + nav('today');
@@ -806,7 +805,7 @@ function vProjects() {
   const shown = ui.filter === 'past' ? past : active;
   let h = '<div class="screen"><div class="top"><span class="logo">set</span><a class="avatar" href="#/me">' + esc(initials(S.profile.name)) + '</a></div><h1 class="pad4">' + T('Проекты', 'Projects') + '</h1>';
   h += '<a class="btn" href="#/new">' + T('Создать проект', 'Create project') + '</a>';
-  h += '<div class="chips">' + chip(T('Впереди', 'Upcoming') + ' · ' + active.length, ui.filter !== 'past', 'setUi', 'filter|active') + chip(T('Прошли', 'Past') + ' · ' + past.length, ui.filter === 'past', 'setUi', 'filter|past') + '</div>';
+  h += '<div class="chips">' + chip(T('Активные', 'Active') + ' · ' + active.length, ui.filter !== 'past', 'setUi', 'filter|active') + chip(T('Прошедшие', 'Past') + ' · ' + past.length, ui.filter === 'past', 'setUi', 'filter|past') + '</div>';
   if (!shown.length) h += '<div class="empty">' + (ui.filter === 'past' ? T('Здесь будут прошедшие съёмки', 'Past shoots will appear here') : T('Здесь будут твои проекты и приглашения на съёмки.', 'Your projects and shoot invitations will appear here.')) + '</div>';
   shown.forEach((s) => {
     const dd = parseIso(s.date);
@@ -982,7 +981,7 @@ function pBudget(s) {
   let h = '<div class="card glow-pink" style="padding:22px;gap:8px"><span class="lock">' + I.lock + T('Смету видишь только ты. Заказчик увидит её, только когда ты отправишь', 'Private until you share it') + '</span><span class="small">' + T('Итого с резервом', 'Total including contingency') + '</span><span class="mono" style="font-size:38px;letter-spacing:-0.02em;line-height:1.05">' + money(t.total) + (currencySuffix(s.currency) + '</span>') +
     row(T('Расходы без резерва', 'Subtotal before contingency'), money(t.money) + (currencySuffix(s.currency) + '')) +
     '<div class="row between small"><span class="row" style="gap:6px">' + T('Резерв', 'Contingency') + '<input class="inp mono" data-b="shoot:' + s.id + '.budget.reserve" data-r="1" inputmode="numeric" value="' + esc(s.budget.reserve) + '" style="width:64px;min-height:36px;padding:0 8px;font-size:14px" aria-label="' + T('Резерв, %', 'Contingency %') + '">%</span><b class="mono">' + money(t.reserve) + (currencySuffix(s.currency) + '</b></div>') +
-    (t.barter ? row(T('Бартером и сертификатами', 'In barter and vouchers'), money(t.barter) + (currencySuffix(s.currency) + '')) : '') +
+    (t.barter ? row(T('Бартер', 'Barter'), money(t.barter) + (currencySuffix(s.currency) + '')) : '') +
     (t.refund ? row(T('На покупки с возвратом до съёмки', 'Refundable purchase — needed upfront'), money(t.refund) + (currencySuffix(s.currency) + '')) : '') +
     (t.q ? '<span class="badge warn" style="align-self:flex-start">' + T('под вопросом: ', 'open questions: ') + t.q + '</span>' : '') + '</div>';
   const pending = s.team.filter(m => num(m.rate) && !s.budget.lines.some(line => line.mid === m.id));
@@ -1177,7 +1176,7 @@ function vCalendar() {
     ...Object.keys(CALENDAR_TYPES).map(k=>[k,calendarTypeName(k)])
   ].map(([key, label]) => '<span><i aria-hidden="true" style="--calendar-color:' + CALENDAR_COLORS[key] + '"></i>' + label + '</span>').join('') +
     '</div><span class="tiny muted pad4">' + T('Сплошное кольцо — подтверждено. Пунктир — не подтверждено.','Solid ring — confirmed. Dashed — tentative.') + '</span>' + tip('calendar');
-  h += '<button class="card dashed" data-a="ownSheet" data-x="' + esc(sel || '') + '" style="text-align:left"><b>' + T('Добавить запись', 'Add an entry') + '</b><span class="small muted">' + T('Съёмка, подготовка, встреча или любое своё дело.', 'Add a shoot, preparation, meeting or any task.') + '</span></button>';
+  h += '<button class="card dashed" data-a="ownSheet" data-x="' + esc(sel || '') + '" style="text-align:left"><b>' + T('Добавить дело', 'Add entry') + '</b><span class="small muted">' + T('Съёмка, подготовка, встреча или любое своё дело.', 'Add a shoot, preparation, meeting or any task.') + '</span></button>';
   const prefix = c.y + '-' + pad(c.m + 1);
   const monthList = S.shoots.filter((s) => !s.demo && s.date && (sel ? s.date === sel : s.date.startsWith(prefix))).sort(sortByDate);
   if (sel) h += '<div class="row between pad4"><h3>' + esc(fmtDate(sel, { wd: true })) + '</h3><button class="textbtn" data-a="calPick" data-x="">' + T('Весь месяц', 'Whole month') + '</button></div>';
@@ -1204,7 +1203,7 @@ function vPeople() {
   const list = contacts.filter((p) => !q || (p.name + ' ' + roleName(p.role) + ' ' + (p.insta || '')).toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name));
   let h = '<div class="screen"><div class="top"><span class="logo">set</span><a class="avatar" href="#/me">' + esc(initials(S.profile.name)) + '</a></div><h1 class="pad4">' + T('Контакты', 'Contacts') + '</h1>' + tip('people');
   h += '<input class="inp" type="search" data-b="ui.q" data-live="1" value="' + esc(ui.q || '') + '" placeholder="' + T('Имя, роль или @ник', 'Name, role or @handle') + '" aria-label="' + T('Поиск', 'Search') + '">';
-  if (!contacts.length) h += '<div class="empty">' + T('Здесь будут контакты тех, кого ты добавишь в команду.', 'Everyone you shoot with lives here. People are added when you invite them to a project.') + '</div>';
+  if (!contacts.length) h += '<div class="empty">' + T('Добавь первый контакт вручную или сохрани специалиста из команды проекта.', 'Add your first contact manually or save someone from a project crew.') + '</div>';
   h += '<div class="card tight">' + list.map((p) => { const n = S.shoots.filter((s) => !s.demo && s.team.some((m) => m.pid === p.id)).length; return '<button class="li" data-a="editPerson" data-x="' + p.id + '"><span class="avatar sm soft">' + esc(initials(p.name)) + '</span><span class="grow"><b style="font-weight:600">' + esc(p.name) + '</b><br><span class="tiny muted">' + esc(roleName(p.role)) + (p.insta ? ' · ' + esc(p.insta.startsWith('@') ? p.insta : '@' + p.insta) : '') + '</span></span><span class="tiny muted mono">' + n + ' ' + T(plural(n, 'съёмка', 'съёмки', 'съёмок'), 'shoots') + '</span></button>'; }).join('') + '</div>';
   h += '<button class="btn soft" data-a="editPerson" data-x="">' + T('Добавить контакт', 'Add contact') + '</button></div>' + nav('people');
   return h;
@@ -1398,15 +1397,15 @@ function vMe() {
   h += '<div class="chips">' + currencies.map(c => chip(c, c === selectedCurrency, 'setUi', 'incomeCurrency|' + c)).join('') + '</div>';
   h += '<div class="card glow-pink" style="padding:22px;gap:14px"><div class="col" style="gap:2px"><span class="tiny">' + T('Получено', 'Received') + '</span><span class="h1" style="font-family:var(--mono);font-size:42px;letter-spacing:-0.03em">' + money(earned) + (currencySuffix(selectedCurrency) + '</span></div>') +
     '<div class="grid3">' + [[shifts, T(plural(shifts, 'смена', 'смены', 'смен'), 'shifts')], [list.length, T(plural(list.length, 'съёмка', 'съёмки', 'съёмок'), 'shoots')], [paidShifts ? money(earned / paidShifts) : '—', T('В среднем за смену', 'avg per shift') + currencySuffix(selectedCurrency)]].map((x) => '<div class="col" style="gap:2px;padding:12px;border-radius:16px;background:rgba(255,255,255,.5)"><span class="mono" style="font-size:20px;font-weight:500">' + x[0] + '</span><span class="tiny">' + x[1] + '</span></div>').join('') + '</div>' +
-    (bartered ? '<div class="row between small"><span>' + T('Бартером и сертификатами', 'In barter and vouchers') + '</span><b class="mono">' + money(bartered) + (currencySuffix(selectedCurrency) + '</b></div>') : '') + (owed ? '<div class="inkcard row between"><span>' + T('Ещё должны заплатить', 'Still owed to you') + '</span><b class="mono">' + money(owed) + (currencySuffix(selectedCurrency) + '</b></div>') : '') +
-    (noCheck.length ? '<span class="small">' + T('Нужно отправить чек · ', 'No receipt yet: ') + esc(noCheck.map((s) => s.client || titleOf(s)).join(', ')) + '</span>' : '') + '</div>';
-  if (list.length) h += '<button class="btn big" data-a="openRecap" data-x="' + (ui.per === 'month' ? 'm0' : 'y0') + '">' + T('Съёмки за период', 'Share my recap') + ' ↗</button>';
+    (bartered ? '<div class="row between small"><span>' + T('Бартер', 'Barter') + '</span><b class="mono">' + money(bartered) + (currencySuffix(selectedCurrency) + '</b></div>') : '') + (owed ? '<div class="inkcard row between"><span>' + T('Ожидается оплата', 'Awaiting payment') + '</span><b class="mono">' + money(owed) + (currencySuffix(selectedCurrency) + '</b></div>') : '') +
+    '</div>';
+  if (list.length) h += '<button class="btn big" data-a="openRecap" data-x="' + (ui.per === 'month' ? 'm0' : 'y0') + '">' + T('Поделиться итогами', 'Share recap') + ' ↗</button>';
   if (mk.length) h += '<div class="card bars"><span class="tiny muted">' + T('Получено за съёмки каждого месяца', 'Received by shoot month') + '</span>' + mk.map((k) => '<div style="display:grid;grid-template-columns:62px minmax(0,1fr) 78px;gap:10px;align-items:center" class="small"><span>' + esc(MON_S[L()][Number(k.slice(5)) - 1] + ' ' + k.slice(2, 4)) + '</span><span class="bar"><i style="width:' + Math.round(months[k] / max * 100) + '%"></i></span><span class="mono" style="text-align:right">' + money(months[k]) + '</span></div>').join('') + '</div>';
   h += '<div class="chips">' + chip(T('Все', 'All'), ui.src === 'all', 'setUi', 'src|all', 'sm') + chip(T('Через SET', 'Via SET'), ui.src === 'set', 'setUi', 'src|set', 'sm') + chip(T('Свои', 'Added by me'), ui.src === 'own', 'setUi', 'src|own', 'sm') + '</div>';
   if (!shown.length) h += '<div class="empty">' + T('Прошедшие съёмки появятся здесь. Свои — добавь в календаре.', 'Past shoots appear here. Add your own in the calendar.') + '</div>';
   shown.forEach((s) => {
     const d = parseIso(s.date); const fee = myMoney(s); const br = myBarter(s); const tfp = s.my.pay === 'tfp' || (s.my.fee !== '' && fee === 0 && !br);
-    const badge = (s.my.fee === '' && !br && s.my.pay !== 'tfp') ? ['', T('сумма?', 'amount?')] : (!fee && br) ? ['', payName(s.my.pay)] : tfp ? ['', T('без оплаты', 'unpaid')] : s.my.paid ? ['ok', s.my.check ? T('оплачено · чек', 'paid · receipt') : T('оплачено', 'paid')] : ['ink', T('ждёт оплаты', 'awaiting')];
+    const badge = (s.my.fee === '' && !br && s.my.pay !== 'tfp') ? ['', T('сумма не указана', 'amount not set')] : (!fee && br) ? ['', payName(s.my.pay)] : tfp ? ['', T('без гонорара', 'no fee')] : s.my.paid ? ['ok', s.my.check ? T('оплачено · чек', 'paid · receipt') : T('оплачено', 'paid')] : ['ink', T('не оплачено', 'unpaid')];
     h += '<button class="card ' + (s.src === 'own' ? 'dashed' : '') + '" data-a="editIncome" data-x="' + s.id + '" style="flex-direction:row;gap:12px;align-items:flex-start;text-align:left;padding:16px"><span class="col mono" style="gap:0;min-width:42px"><span style="font-size:20px">' + d.getDate() + '</span><span class="tiny">' + MON_S[L()][d.getMonth()] + (d.getFullYear() !== now.getFullYear() ? ' ' + String(d.getFullYear()).slice(2) : '') + '</span></span><span class="col grow" style="gap:3px"><b style="font-weight:600">' + esc(titleOf(s)) + '</b><span class="tiny muted">' + esc(roleName(s.my.role)) + ' · ' + s.my.shifts + ' ' + T(plural(Number(s.my.shifts) || 0, 'смена', 'смены', 'смен'), 'shifts') + ' · ' + (s.src === 'own' ? T('добавлено вручную', 'added by me') : T('через SET', 'via SET')) + '</span></span><span class="col" style="align-items:flex-end;gap:4px"><span class="mono">' + (tfp ? 'TFP' : fee ? money(fee) + (currencySuffix(s.currency) + '') + (br ? ' + ' + money(br) : '') : br ? money(br) + (currencySuffix(s.currency) + '') : '—') + '</span><span class="badge ' + badge[0] + '">' + badge[1] + '</span></span></button>';
   });
   h += '<div class="grid2"><button class="btn soft" data-a="ownSheet" data-x="">' + T('+ Своя съёмка', '+ Own shoot') + '</button><button class="btn soft" data-a="exportCsv">' + T('Таблица CSV', 'Export CSV') + '</button></div>';
@@ -2037,10 +2036,10 @@ function pMood(s) {
   const pics = items.filter((x) => x.kind === 'img');
   const links = items.filter((x) => x.kind === 'link');
   let h = '<span class="small muted pad4">' + T('Референсы по съёмке: свет, позы, цвет, локация.', 'References: light, poses, colour, location.') + '</span>';
-  if (!items.length) h += '<div class="card dashed" style="align-items:center;text-align:center;padding:28px"><h3>' + T('Мудборд пустой', 'Moodboard is empty') + '</h3><span class="small muted">' + T('Для TFP хватит 5–6 картинок, для бренда — сколько нужно, чтобы все поняли одно и то же.', '5–6 images for TFP; for a brand, enough for everyone to see the same picture.') + '</span></div>';
+  if (!items.length) h += '<div class="card dashed" style="align-items:center;text-align:center;padding:28px"><h3>' + T('Мудборд пустой', 'Moodboard is empty') + '</h3><span class="small muted">' + T('Добавь фотографии или ссылки, чтобы собрать визуальную идею проекта.', 'Add photos or links to define the visual direction of your project.') + '</span></div>';
   if (pics.length) h += '<div class="grid2">' + pics.map((x) => '<div class="col" style="gap:4px"><button data-a="viewImg" data-s="' + s.id + '" data-x="' + x.id + '" style="padding:0;border:none;background:var(--line);border-radius:18px;overflow:hidden;aspect-ratio:3/4">' + imgTag(x.id, 'width:100%;height:100%;object-fit:cover;display:block') + '</button><input class="inp" style="min-height:38px;padding:6px 10px;font-size:16px" data-b="shoot:' + s.id + '.mood:' + x.id + '.cap" value="' + esc(x.cap || '') + '" placeholder="' + T('подпись', 'caption') + '" aria-label="' + T('Подпись к фото', 'Photo caption') + '"></div>').join('') + '</div>';
   if (links.length) h += '<div class="card tight">' + links.map((x) => '<div class="li"><a class="grow" href="' + esc(/^https?:/i.test(x.url) ? x.url : 'https://' + x.url) + '" target="_blank" rel="noopener" style="word-break:break-all">' + esc(x.url) + '</a><button class="textbtn" data-a="delMood" data-s="' + s.id + '" data-x="' + x.id + '" aria-label="' + T('Удалить', 'Delete') + '">' + I.x.replace('<svg', '<svg width="16" height="16"') + '</button></div>').join('') + '</div>';
-  h += '<div class="grid2"><button class="btn soft" data-a="pickMood" data-s="' + s.id + '">' + T('+ Фото', '+ Photos') + '</button><button class="btn soft" data-a="addMoodLink" data-s="' + s.id + '">' + T('+ Ссылка', '+ Link') + '</button></div>';
+  h += '<div class="grid2"><button class="btn soft" data-a="pickMood" data-s="' + s.id + '">' + T('Добавить фото', 'Add photos') + '</button><button class="btn soft" data-a="addMoodLink" data-s="' + s.id + '">' + T('Добавить ссылку', 'Add link') + '</button></div>';
   h += '<div class="card">' + field(T('Описание мудборда', 'Moodboard description'), '<textarea class="inp" rows="3" data-b="shoot:' + s.id + '.moodText" placeholder="' + T('Опиши идею, настроение, свет и цвета. Этот текст будет на листе рядом с фото.', 'Idea, mood, light, colours — goes on the sheet with the images') + '">' + esc(s.moodText || '') + '</textarea>') + '</div>';
   if (pics.length) h += '<button class="btn" data-a="moodSheet" data-s="' + s.id + '">' + T('Скачать мудборд для печати и отправки', 'Export moodboard for print or sharing') + '</button>';
   return h;
