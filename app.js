@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.14 beta';
+const VERSION = '0.15.15 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -220,9 +220,9 @@ const PAY = { money: ['деньги', 'money'], barter: ['бартер', 'barter
 const payName = (k) => (PAY[k] ? (L() === 'en' ? PAY[k][1] : PAY[k][0]) : '');
 const SECTIONS = [['team', 'Команда', 'Crew'], ['models', 'Модели', 'Talent'], ['looks', 'Образы и реквизит', 'Wardrobe & props'], ['place', 'Площадка и техника', 'Venue & gear'], ['food', 'Еда и логистика', 'Food & transport'], ['post', 'Пост-продакшн', 'Post-production'], ['other', 'Прочее', 'Other']];
 const secName = (k) => { const x = SECTIONS.find((y) => y[0] === k); return x ? (L() === 'en' ? x[2] : x[1]) : k; };
-const lineMoney = (x) => (['money', 'mix'].includes(x.pay || 'money') ? (num(x.qty) || 1) * num(x.rate) : 0);
+const lineMoney = (x) => (['money', 'mix'].includes(x.pay || 'money') ? (String(x.qty ?? '').trim() === '' ? 1 : num(x.qty)) * num(x.rate) : 0);
 const lineBarter = (x) => (['barter', 'cert', 'mix'].includes(x.pay) ? num(x.barter) : 0);
-const lineRefund = (x) => (x.pay === 'refund' ? (num(x.qty) || 1) * num(x.rate) : 0);
+const lineRefund = (x) => (x.pay === 'refund' ? (String(x.qty ?? '').trim() === '' ? 1 : num(x.qty)) * num(x.rate) : 0);
 function budgetTotals(s) {
   const ls = s.budget.lines;
   const money = ls.reduce((a, x) => a + lineMoney(x), 0);
@@ -234,7 +234,7 @@ const myBarter = (s) => (['barter', 'cert', 'mix'].includes(s.my.pay) ? num(s.my
 function migrate(s) {
   if (!s.budget) s.budget = { lines: [], note: '' };
   if (!s.budget.v2) {
-    s.budget.lines = (s.budget.lines || []).map((x) => ({ id: x.id || uid(), sec: x.sec || 'other', label: x.label || '', desc: x.desc || '', qty: x.qty || '1', unit: x.unit || 'сумма', rate: x.rate ?? x.sum ?? '', pay: x.pay || 'money', barter: x.barter || '', q: !!x.q, mid: x.mid || '' }));
+    s.budget.lines = (s.budget.lines || []).map((x) => ({ id: x.id || uid(), sec: x.sec || 'other', label: x.label || '', desc: x.desc || '', qty: x.qty ?? '1', unit: x.unit || 'сумма', rate: x.rate ?? x.sum ?? '', pay: x.pay || 'money', barter: x.barter || '', q: !!x.q, mid: x.mid || '' }));
     if (s.budget.reserve == null) s.budget.reserve = '10';
     s.budget.v2 = true;
   }
@@ -686,7 +686,7 @@ function vWelcome() {
     h += '<h1>' + T('Давай<br>знакомиться', 'Nice to<br>meet you') + '</h1><p class="muted" style="margin:0">' + T('Заполнишь один раз — дальше всё подставится само', 'Fill this in once — the rest fills itself in') + '</p>';
     h += '<div class="grid2">' + field(T('Имя', 'Name'), inp('profile.name', p.name, { ph: T('Как к тебе обращаться', 'Your name') })) + field(T('Город', 'City'), inp('profile.city', p.city, { ph: T('Твой город', 'City') })) + '</div>';
     h += field(T('Номер телефона · необязательно', 'Phone number · optional'), phoneInp({ b: 'profile.phone' }, p.phone)) + '<span class="tiny muted pad4" style="margin-top:-10px">' + T('Необязательно. Ты решаешь, добавлять ли номер в приглашение.', 'Optional. You choose whether to include your number in an invite.') + '</span>' +
-      field(T('Ник в Telegram', 'Telegram username'), '<input class="inp" data-b="profile.tg" data-tg="1" autocapitalize="off" autocorrect="off" value="' + esc(p.tg || '') + '" placeholder="@nick">');
+      field(T('Ник в Telegram · необязательно', 'Telegram username · optional'), '<input class="inp" data-b="profile.tg" data-tg="1" autocapitalize="off" autocorrect="off" value="' + esc(p.tg || '') + '" placeholder="@nick">');
     h += '<h2 style="margin-top:6px">' + T('Кто ты на съёмке?', 'What do you do on set?') + '</h2><span class="small muted pad4">' + T('Можно несколько', 'Pick as many as you like') + '</span>';
     ui.moreG = ui.moreG || {};
     GROUPS.forEach((g, gi) => {
@@ -1004,8 +1004,8 @@ function pLooks(s) {
 function pBudget(s) {
   const t = budgetTotals(s);
   const row = (l, v, cls) => '<div class="row between small' + (cls ? ' ' + cls : '') + '"><span>' + l + '</span><b class="mono">' + v + '</b></div>';
-  let h = '<div class="card glow-pink" style="padding:22px;gap:8px"><span class="lock">' + I.lock + T('Смету видишь только ты. Заказчик увидит её, только когда ты отправишь', 'Only you and the client') + '</span><span class="small">' + T('Итого с резервом', 'Total in money') + '</span><span class="mono" style="font-size:38px;letter-spacing:-0.02em;line-height:1.05">' + money(t.total) + ' ₽</span>' +
-    row(T('Расходы без резерва', 'Lines in money'), money(t.money) + ' ₽') +
+  let h = '<div class="card glow-pink" style="padding:22px;gap:8px"><span class="lock">' + I.lock + T('Смету видишь только ты. Заказчик увидит её, только когда ты отправишь', 'Private until you share it') + '</span><span class="small">' + T('Итого с резервом', 'Total including contingency') + '</span><span class="mono" style="font-size:38px;letter-spacing:-0.02em;line-height:1.05">' + money(t.total) + ' ₽</span>' +
+    row(T('Расходы без резерва', 'Subtotal before contingency'), money(t.money) + ' ₽') +
     '<div class="row between small"><span class="row" style="gap:6px">' + T('Резерв', 'Contingency') + '<input class="inp mono" data-b="shoot:' + s.id + '.budget.reserve" data-r="1" inputmode="numeric" value="' + esc(s.budget.reserve) + '" style="width:64px;min-height:36px;padding:0 8px;font-size:14px" aria-label="' + T('Резерв, %', 'Contingency %') + '">%</span><b class="mono">' + money(t.reserve) + ' ₽</b></div>' +
     (t.barter ? row(T('Бартером и сертификатами', 'In barter and vouchers'), money(t.barter) + ' ₽') : '') +
     (t.refund ? row(T('На покупки с возвратом до съёмки', 'Refundable purchase — needed upfront'), money(t.refund) + ' ₽') : '') +
@@ -1019,7 +1019,7 @@ function pBudget(s) {
     const sm = ls.reduce((a, x) => a + lineMoney(x), 0);
     h += '<div class="row between pad4" style="margin-top:4px"><h3>' + esc(secName(k)) + '</h3><span class="mono small">' + money(sm) + ' ₽</span></div><div class="card tight">' +
       ls.map((x) => { const m = lineMoney(x), br = lineBarter(x), rf = lineRefund(x); const right = m ? money(m) + ' ₽' : rf ? money(rf) + ' ₽' : br ? money(br) + ' ₽' : (num(x.rate) || x.pay !== 'money' ? '' : '—');
-        return '<button class="li" data-a="editLine" data-s="' + s.id + '" data-x="' + x.id + '" style="align-items:flex-start"><span class="grow col" style="gap:2px"><b style="font-weight:600">' + esc(x.label || T('Без названия', 'Untitled')) + (x.q ? ' <span class="badge warn">?</span>' : '') + '</b>' + (x.desc ? '<span class="tiny muted">' + esc(x.desc) + '</span>' : '') + '<span class="tiny muted">' + (num(x.rate) ? esc((num(x.qty) || 1) + ' × ' + money(num(x.rate)) + ' ₽ / ' + unitName(x.unit)) + ' · ' : '') + esc(payName(x.pay || 'money')) + (br && m ? ' + ' + money(br) + ' ₽' : '') + '</span></span><span class="mono small" style="white-space:nowrap;padding-top:2px">' + right + '</span></button>'; }).join('') + '</div>';
+        return '<button class="li" data-a="editLine" data-s="' + s.id + '" data-x="' + x.id + '" style="align-items:flex-start"><span class="grow col" style="gap:2px"><b style="font-weight:600">' + esc(x.label || T('Без названия', 'Untitled')) + (x.q ? ' <span class="badge warn">?</span>' : '') + '</b>' + (x.desc ? '<span class="tiny muted">' + esc(x.desc) + '</span>' : '') + '<span class="tiny muted">' + (num(x.rate) ? esc((String(x.qty ?? '').trim() === '' ? 1 : num(x.qty)) + ' × ' + money(num(x.rate)) + ' ₽ / ' + unitName(x.unit)) + ' · ' : '') + esc(payName(x.pay || 'money')) + (br && m ? ' + ' + money(br) + ' ₽' : '') + '</span></span><span class="mono small" style="white-space:nowrap;padding-top:2px">' + right + '</span></button>'; }).join('') + '</div>';
   });
   h += '<div class="seg">' + SECTIONS.map(([k]) => '<button class="chip sm" data-a="addLine" data-s="' + s.id + '" data-x="' + k + '">+ ' + esc(secName(k)) + '</button>').join('') + '</div>';
   h += '<div class="grid2"><button class="btn soft" data-a="syncTeam" data-s="' + s.id + '">' + T('Перенести ставки из команды', 'Pull in the team') + '</button><button class="btn soft" data-a="shareBudget" data-s="' + s.id + '">' + T('Заказчику', 'To client') + '</button></div><button class="btn ghost" data-a="budgetCsv" data-s="' + s.id + '">' + T('Таблица CSV — открыть в Excel', 'CSV for Excel') + '</button>';
@@ -2211,21 +2211,20 @@ async function makeOut(sid, kind) {
 
 
 /* --- support --- */
-const FAQ = [
-  ['Где хранятся мои данные?', 'Проекты хранятся в этом браузере. При отправке приглашения в ссылку попадает копия плана. В настройках можно скачать резервную копию.'],
-  ['Как поставить SET как приложение?', 'iPhone: открой в Safari, нажми «Поделиться» → «На экран Домой». Android: в Chrome меню ⋮ → «Добавить на главный экран». Заходи потом с иконки — так данные хранятся надёжнее.'],
-  ['Как позвать команду?', 'В проекте вкладка «Команда» → «Написать» у человека. Перед отправкой выбери, какие контакты и условия добавить. Команде ничего платить не нужно.'],
-  ['Тайминг поменялся — команда увидит?', 'Нажми «Поделиться с командой» ещё раз: по новой ссылке проект у всех обновится. Пока ссылка — это снимок на момент отправки.'],
-  ['Как распечатать карточки образов?', 'Вкладка «Образы» → «Карточки образов для печати» → «Отправить или распечатать» → «Напечатать».'],
-  ['Как убрать лишние поля?', 'Во вкладке «Образы» нажми «Настроить» и выключи то, что не нужно этой съёмке. Разделы проекта выключаются при создании съёмки.'],
-  ['Как оплатить подписку?', 'В настройках → «Подписка». Если что-то не получилось — напиши в поддержку, разберёмся.']];
+const FAQ = () => [
+  [T('Где хранятся мои данные?', 'Where is my data stored?'), T('На этом устройстве. Сохраняй резервные копии в настройках.', 'On this device. Export backups in Settings.')],
+  [T('Как установить SET?', 'How do I install SET?'), T('iPhone: Safari → Поделиться → На экран Домой. Android: Chrome → Добавить на главный экран.', 'iPhone: Safari → Share → Add to Home Screen. Android: Chrome → Add to Home screen.')],
+  [T('Как позвать команду?', 'How do I invite my crew?'), T('Открой проект и вкладку Команда. Выбери получателя и данные для отправки.', 'Open the project and Team tab. Choose a recipient and what to share.')],
+  [T('Как обновить расписание?', 'How do I update the schedule?'), T('Отправь новую ссылку. Получатель должен открыть её. Автоматической синхронизации нет.', 'Send a new link. The recipient must open it. Changes do not sync automatically.')],
+  [T('Сколько стоит SET?', 'How much does SET cost?'), T('Бета бесплатна. Будущие тарифы пока не утверждены.', 'The beta is free. Future pricing has not been finalized.')]
+];
 const deviceInfo = () => { const u = navigator.userAgent; const os = /iPhone|iPad/.test(u) ? 'iOS' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'другое'; const app = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches ? 'с экрана «Домой»' : 'в браузере'; return 'SET ' + VERSION + ' · ' + os + ' · ' + app; };
 function vHelp() {
   let h = '<div class="screen"><div class="top">' + backBtn('#/settings') + '<span class="kicker">' + T('Поддержка', 'Support') + '</span><span style="width:44px"></span></div><h1 class="pad4">' + T('Чем помочь?', 'How can<br>we help?') + '</h1>';
-  h += '<span class="small muted pad4">' + T('Расскажи, что не получилось, задай вопрос или предложи идею.', 'A real person answers — a producer who shoots too.') + '</span>';
+  h += '<span class="small muted pad4">' + T('Расскажи, что не получилось, задай вопрос или предложи идею.', 'Report a bug, ask a question or suggest an improvement.') + '</span>';
   h += '<div class="grid2"><button class="btn big" data-a="supportMsg" data-x="bug">' + T('Что-то сломалось', 'Something broke') + '</button><button class="btn soft big" data-a="supportMsg" data-x="idea">' + T('Есть идея', 'I have an idea') + '</button></div>';
   h += '<button class="btn ghost" data-a="supportMsg" data-x="ask">' + T('Просто вопрос', 'Just a question') + '</button>';
-  h += '<h3 class="pad4" style="margin-top:8px">' + T('Частые вопросы', 'FAQ') + '</h3><div class="card tight">' + FAQ.map((q) => '<details class="li" style="display:block"><summary style="cursor:pointer;font-weight:600;padding:4px 0">' + esc(q[0]) + '</summary><p class="small muted" style="margin:6px 0 4px">' + esc(q[1]) + '</p></details>').join('') + '</div>';
+  h += '<h3 class="pad4" style="margin-top:8px">' + T('Частые вопросы', 'FAQ') + '</h3><div class="card tight">' + FAQ().map((q) => '<details class="li" style="display:block"><summary style="cursor:pointer;font-weight:600;padding:4px 0">' + esc(q[0]) + '</summary><p class="small muted" style="margin:6px 0 4px">' + esc(q[1]) + '</p></details>').join('') + '</div>';
   h += '<span class="tiny muted pad4">' + esc(deviceInfo()) + '</span>';
   return h + '</div>' + nav('');
 }
