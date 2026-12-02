@@ -66,6 +66,7 @@ function splitPhone(v) {
   const raw = String(v || '').trim(); const d = raw.replace(/\D/g, '');
   if (!d) return [S.lang === 'en' ? '1' : '7', ''];
   if (raw.startsWith('+')) { const c = CC.map((x) => x[0]).sort((a, b) => b.length - a.length).find((c) => d.startsWith(c)); if (c) return [c, d.slice(c.length)]; }
+  if (d.length === 11 && d[0] === '1') return ['1', d.slice(1)];
   if (d.length === 11 && (d[0] === '8' || d[0] === '7')) return ['7', d.slice(1)];
   return [S.lang === 'en' ? '1' : '7', d];
 }
@@ -448,9 +449,10 @@ const isPro = () => !!(S.pro && S.pro.until >= todayIso());
 const trialEnd = () => S.creationTrialAt + SUB.trialDays * 86400000;
 const freeLeft = () => !S.creationTrialAt || Date.now() < trialEnd();
 function startCreationTrial() {
-  if (!isPro() && !S.creationTrialAt) S.creationTrialAt = Date.now();
+  if (!BETA_ACCESS && !isPro() && !S.creationTrialAt) S.creationTrialAt = Date.now();
 }
-const canCreate = () => isPro() || freeLeft();
+const BETA_ACCESS = true;
+const canCreate = () => BETA_ACCESS || isPro() || freeLeft();
 const b64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 async function verifyActivation(code) {
   const parts = String(code || '').split('.');
@@ -467,6 +469,7 @@ async function verifyActivation(code) {
   } catch (e) { return { ok: false, why: 'sig' }; }
 }
 function subStatusText() {
+  if (BETA_ACCESS) return T('Бесплатный доступ к бете', 'Free beta access');
   if (isPro()) return T('Подписка до ', 'Subscribed until ') + fmtDate(S.pro.until, { year: true });
   if (!S.creationTrialAt) return T('3 дня бесплатно с создания первой съёмки', '3 days free starting with your first shoot');
   if (freeLeft()) {
@@ -476,6 +479,7 @@ function subStatusText() {
   return T('Пробный период закончился', 'Your trial has ended');
 }
 function vPro() {
+  if (BETA_ACCESS) return '<div class="screen"><div class="top">' + backBtn('#/me') + '</div><h1 class="pad4">SET beta</h1><div class="card glow-pink"><h3>' + T('Бесплатный доступ', 'Free beta access') + '</h3><p>' + T('Во время тестирования все функции доступны бесплатно. Оплата не требуется. Будущие тарифы пока не утверждены.', 'All features are free during beta testing. No payment is required. Future pricing has not been finalized.') + '</p></div></div>' + nav('');
   const msg = T('Привет! Подписка SET оплачена. Мой код: ', 'Hi! I paid for SET. My code: ') + S.deviceId + (S.profile.phone ? T(', телефон: ', ', phone: ') + S.profile.phone : '') + (S.profile.name ? ' (' + S.profile.name + ')' : '');
   let h = '<div class="screen"><div class="top">' + backBtn('#/me') + '<span class="kicker">' + T('Подписка', 'Subscription') + '</span><span style="width:44px"></span></div>';
   h += '<h1 class="pad4">SET<br>' + T('организатору', 'for organisers') + '</h1>';
@@ -842,7 +846,7 @@ function vNew() {
     h += '<div class="card tight">' + [['mood', T('Мудборд', 'Moodboard')], ['timing', T('Тайминг', 'Schedule')], ['team', T('Команда', 'Team')], ['looks', T('Образы', 'Looks')], ['budget', T('Смета', 'Budget')], ['print', T('Вызывной лист для печати', 'Print sheet')]].map(([k, l]) => sw(l, '', m[k], 'toggleNewMod', k)).join('') + '</div>';
   }
   if (n) {
-    if (!S.creationTrialAt) h += '<p class="small pad4">' + T('С первого проекта начнутся 3 бесплатных дня. Затем для новых проектов понадобится подписка. Созданные проекты останутся доступны.', 'Your first project starts a three-day trial. Afterward, creating new projects requires a subscription. Existing projects stay available.') + '</p>';
+    if (!BETA_ACCESS && !S.creationTrialAt) h += '<p class="small pad4">' + T('С первого проекта начнутся 3 бесплатных дня. Затем для новых проектов понадобится подписка. Созданные проекты останутся доступны.', 'Your first project starts a three-day trial. Afterward, creating new projects requires a subscription. Existing projects stay available.') + '</p>';
     h += '<div class="card"><div class="grid2">' + field(n === 'personal' ? T('Клиент', 'Client') : n === 'creative' ? T('Название', 'Title') : T('Бренд / клиент', 'Brand / client'), inp('ui.newDraft.client', draft.client, { ph: n === 'personal' ? T('Имя клиента', 'Client name') : n === 'creative' ? 'TFP' : T('Название бренда', 'Brand') })) + field(n === 'custom' ? T('Название проекта', 'Project name') : T('Что снимаем', 'What'), inp('ui.newDraft.what', draft.what, { ph: n === 'custom' ? T('Например, показ коллекции', 'e.g. Runway show') : n === 'personal' ? T('например, портрет', 'e.g. portrait') : T('например, лукбук', 'e.g. lookbook') })) + '</div>' +
       '<div class="grid2">' + field(T('Дата', 'Date'), inp('ui.newDraft.date', draft.date, { type: 'date' })) + field(T('Сбор', 'Call time'), inp('ui.newDraft.call', draft.call, { type: 'time' })) + '</div></div>';
   }
@@ -1475,7 +1479,7 @@ function vSheet() {
     if (S.profile.phone) h += option('invitePhone', T('Добавить мой телефон', 'Include my phone number'));
     if (S.profile.tg) h += option('inviteTg', T('Добавить мой Telegram', 'Include my Telegram'));
     if (member && memberPayText(member)) h += option('inviteTerms', T('Добавить условия оплаты', 'Include pay details') + ' · ' + memberPayText(member));
-    h += '<p class="small">' + T('Если ссылку перешлют, её сможет открыть другой человек. После изменений отправь новую ссылку.', 'Anyone with the link can open it. Send a new link when details change.') +
+    h += '<p class="small">' + T('Любой получатель ссылки сможет открыть её, даже после пересылки. Отозвать ссылку нельзя. Изменения не синхронизируются: отправь новую ссылку.', 'Anyone with the link can open it, including after forwarding. Links cannot be revoked. Changes do not sync; send a new link.') +
       '</p><button class="btn" data-a="prepareInvite">' + T('Посмотреть сообщение', 'Preview message') + '</button><button class="btn soft" data-a="closeSheet">' + T('Отмена', 'Cancel') + '</button>';
   }
   if (sh.type === 'share') {
