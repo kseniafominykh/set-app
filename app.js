@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.17 beta';
+const VERSION = '0.15.18 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -236,6 +236,9 @@ function budgetTotals(s) {
 const myMoney = (s) => (['money', 'mix', undefined, ''].includes(s.my.pay) ? num(s.my.fee) : 0);
 const myBarter = (s) => (['barter', 'cert', 'mix'].includes(s.my.pay) ? num(s.my.barter) : 0);
 function migrate(s) {
+  if(s.my?.pay==='cert') s.my.pay='barter';
+  for(const m of s.team||[]) if(m.pay==='cert') m.pay='barter';
+  for(const x of s.budget?.lines||[]) if(x.pay==='cert') x.pay='barter';
   s.currency = currencyCode(s.currency);
   if (!s.budget) s.budget = { lines: [], note: '' };
   if (!s.budget.v2) {
@@ -1101,10 +1104,10 @@ function vWrap(id) {
     h += '<div class="row between pad4"><h3>' + T('Выплаты команде', 'Team payments') + '</h3><span class="mono small">' + paidN + '/' + s.team.length + '</span></div><div class="card tight">' + s.team.map((m) => '<div class="li"><span class="grow"><b style="font-weight:600">' + esc(m.name) + '</b><br><span class="tiny muted">' + esc(roleName(m.role)) + (memberPayText(m, s.currency) ? ' · ' + esc(memberPayText(m, s.currency)) : '') + '</span></span><button class="chip sm" aria-pressed="' + !!m.paid + '" data-a="memberPaid" data-s="' + s.id + '" data-x="' + m.id + '">' + (m.paid ? T('✓ оплачено', '✓ paid') : T('отметить', 'mark paid')) + '</button></div>').join('') + '</div><span class="lock pad4">' + I.lock + T('Этот список видишь только ты', 'Only you see this list') + '</span>';
   }
   h += '<div class="card glow-pink"><h3>' + T('Мой гонорар', 'My fee') + '</h3><div class="grid2">' + field(T('Роль', 'Role'), roleSelect(b + '.role', s.my.role)) + field(T('Деньгами', 'Money') + currencySuffix(s.currency), inp(b + '.fee', s.my.fee, { mono: true, num: true, ph: '0' })) + '</div>' +
-    '<div class="chips">' + ['money', 'barter', 'cert', 'mix', 'tfp'].map((k) => '<button class="chip sm" data-a="myPay" data-s="' + s.id + '" data-x="' + k + '" aria-pressed="' + ((s.my.pay || 'money') === k) + '">' + esc(payName(k)) + '</button>').join('') + '</div>' +
+    '<div class="chips">' + ['money', 'barter', 'mix', 'tfp'].map((k) => '<button class="chip sm" data-a="myPay" data-s="' + s.id + '" data-x="' + k + '" aria-pressed="' + ((s.my.pay || 'money') === k) + '">' + esc(payName(k)) + '</button>').join('') + '</div>' +
     (['barter', 'cert', 'mix'].includes(s.my.pay) ? field(T('Сумма бартера или сертификата', 'Barter / voucher value') + currencySuffix(s.currency), inp(b + '.barter', s.my.barter || '', { mono: true, num: true })) : '') +
     '<div class="row between"><span>' + T('Смен', 'Shifts') + '</span><span class="row"><button class="iconbtn" data-a="myShifts" data-s="' + s.id + '" data-x="-1" aria-label="−">−</button><span class="mono" style="min-width:24px;text-align:center">' + s.my.shifts + '</span><button class="iconbtn" data-a="myShifts" data-s="' + s.id + '" data-x="1" aria-label="+">+</button></span></div>' +
-    '<div class="row wrap"><button class="chip sm" aria-pressed="' + !!s.my.paid + '" data-a="myFlag" data-s="' + s.id + '" data-x="paid">' + (s.my.paid ? T('✓ Деньги пришли', '✓ I got paid') : T('Жду гонорар', 'Awaiting payment')) + '</button><button class="chip sm" aria-pressed="' + !!s.my.check + '" data-a="myFlag" data-s="' + s.id + '" data-x="check">' + (s.my.check ? T('✓ Чек отправлен', '✓ Receipt issued') : T('Чек не отправлен', 'No receipt yet')) + '</button></div>' +
+    '<div class="row wrap"><button class="chip sm" aria-pressed="' + !!s.my.paid + '" data-a="myFlag" data-s="' + s.id + '" data-x="paid">' + (s.my.paid ? T('✓ Деньги пришли', '✓ I got paid') : T('Жду гонорар', 'Awaiting payment')) + '</button></div>' +
     '<span class="tiny muted">' + T('Эта сумма видна только тебе в разделе «Мои гонорары».', 'Goes to “My shoots & income”. Only you see it.') + '</span></div>';
   if (s.deliver || s.retouch) h += '<div class="card glow-sky"><h3>' + T('Сдача', 'Delivery') + '</h3><span class="small">' + esc([s.retouch, s.deliver].filter(Boolean).join(' · ')) + '</span></div>';
   h += '</div><div class="cta nonav">' + (s.status === 'done' ? '<button class="btn big ghost" data-a="reopen" data-s="' + s.id + '">' + T('Вернуть в работу', 'Reopen') + '</button>' : '<button class="btn big" data-a="finishShoot" data-s="' + s.id + '">' + T('Отметить сдачу материалов', 'Mark as delivered') + '</button>') + '</div>';
@@ -1117,11 +1120,9 @@ function roleSelect(b, val, r) {
 }
 
 /* --- calendar --- */
-const CALENDAR_COLORS = {
-  confirmed: '#527ACB',
-  pending: '#BB870A',
-  fitting: '#CD5790'
-};
+const CALENDAR_TYPES = {shoot:['Съёмка','Shoot','#527ACB'],fitting:['Примерка','Fitting','#CD5790'],prep:['Подготовка / закупка','Preparation / sourcing','#A17AC4'],post:['Постпродакшн','Post-production','#478C75'],meeting:['Встреча / кастинг','Meeting / casting','#BB870A'],other:['Другое','Other','#85858E']};
+const CALENDAR_COLORS = Object.fromEntries(Object.entries(CALENDAR_TYPES).map(([k,v])=>[k,v[2]]));
+const calendarTypeName = k => {const v=CALENDAR_TYPES[k] || CALENDAR_TYPES.shoot;return T(v[0],v[1]);};
 function calendarBooking(s) {
   if (s.calendarStatus === 'pending') return 'pending';
   if (s.src === 'guest' && s.guest?.me) {
@@ -1134,29 +1135,28 @@ function bookingLabel(status) {
   return status === 'pending' ? T('Не подтверждено', 'Tentative') : T('Подтверждено', 'Confirmed');
 }
 function calendarEntryLabel(s) {
-  const type = s.calendarType === 'fitting' ? T('Примерка', 'Fitting') : T('Съёмка', 'Shoot');
+  const type = calendarTypeName(s.calendarType);
   return type + ' · ' + bookingLabel(calendarBooking(s)).toLowerCase();
 }
 function calendarRing(entries) {
-  const colors = entries.map(s => CALENDAR_COLORS[s.calendarType === 'fitting' ? 'fitting' : calendarBooking(s)]);
-  if (colors.length === 1) return colors[0];
-  const stride = 360 / colors.length;
-  const halfGap = Math.min(5, stride / 4);
-  const stops = colors.map((color, index) => {
-    const start = index * stride;
-    return 'transparent ' + start + 'deg ' + (start + halfGap) + 'deg, ' +
-      color + ' ' + (start + halfGap) + 'deg ' + (start + stride - halfGap) + 'deg, transparent ' +
-      (start + stride - halfGap) + 'deg ' + (start + stride) + 'deg';
+  const stride = 360 / entries.length;
+  const stops = [];
+  entries.forEach((s,i)=>{
+    const color=CALENDAR_COLORS[s.calendarType] || CALENDAR_COLORS.shoot;
+    const gap=entries.length===1?0:Math.min(5,stride/4);
+    const start=i*stride+gap,end=(i+1)*stride-gap;
+    if(gap) stops.push('transparent '+(i*stride)+'deg '+start+'deg');
+    const n=calendarBooking(s)==='pending'?Math.max(1,Math.ceil((end-start)/30)):1;
+    for(let k=0;k<n;k++){const a=start+(end-start)*k/n,b=start+(end-start)*(k+1)/n,mid=n===1&&calendarBooking(s)!=='pending'?b:a+(b-a)*0.65;stops.push(color+' '+a+'deg '+mid+'deg');if(mid<b)stops.push('transparent '+mid+'deg '+b+'deg');}
+    if(gap)stops.push('transparent '+end+'deg '+((i+1)*stride)+'deg');
   });
-  return 'conic-gradient(' + stops.join(', ') + ')';
+  return 'conic-gradient('+stops.join(', ')+')';
 }
 function calendarFields(s, isLocal) {
   const typeAttrs = isLocal ? 'id="oCalendarType"' : 'data-b="shoot:' + esc(s.id) + '.calendarType"';
   const statusAttrs = isLocal ? 'id="oCalendarStatus"' : 'data-b="shoot:' + esc(s.id) + '.calendarStatus"';
   return '<div class="grid2">' +
-    field(T('Тип записи', 'Entry type'), '<select class="inp" aria-label="' + T('Тип записи', 'Entry type') + '" ' + typeAttrs + '><option value="shoot">' +
-      T('Съёмка', 'Shoot') + '</option><option value="fitting"' + (s.calendarType === 'fitting' ? ' selected' : '') + '>' +
-      T('Примерка', 'Fitting') + '</option></select>') +
+    field(T('Тип записи', 'Entry type'), '<select class="inp" aria-label="' + T('Тип записи', 'Entry type') + '" ' + typeAttrs + '>' + Object.keys(CALENDAR_TYPES).map(k=>'<option value="'+k+'"'+((s.calendarType||'shoot')===k?' selected':'')+'>'+esc(calendarTypeName(k))+'</option>').join('') + '</select>') +
     field(T('Статус даты', 'Booking status'), '<select class="inp" aria-label="' + T('Статус даты', 'Booking status') + '" ' + statusAttrs + '><option value="confirmed">' +
       bookingLabel('confirmed') + '</option><option value="pending"' + (s.calendarStatus === 'pending' ? ' selected' : '') + '>' +
       bookingLabel('pending') + '</option></select>') + '</div>';
@@ -1209,12 +1209,10 @@ function vCalendar() {
       '<span class="cal-number">' + d + '</span></button>';
   }
   h += '</div><div class="calendar-legend">' + [
-    ['confirmed', T('Подтверждено', 'Confirmed')],
-    ['pending', T('Не подтверждено', 'Tentative')],
-    ['fitting', T('Примерка', 'Fitting')]
+    ...Object.keys(CALENDAR_TYPES).map(k=>[k,calendarTypeName(k)])
   ].map(([key, label]) => '<span><i aria-hidden="true" style="--calendar-color:' + CALENDAR_COLORS[key] + '"></i>' + label + '</span>').join('') +
-    '</div>' + tip('calendar');
-  h += '<button class="card dashed" data-a="ownSheet" data-x="' + esc(sel || '') + '" style="text-align:left"><b>' + T('Добавить запись', 'Add an entry') + '</b><span class="small muted">' + T('Съёмка или примерка. Время и детали можно указать позже.', 'Add a shoot or fitting now and fill in the details later.') + '</span></button>';
+    '</div><span class="tiny muted pad4">' + T('Сплошное кольцо — подтверждено. Пунктир — не подтверждено.','Solid ring — confirmed. Dashed — tentative.') + '</span>' + tip('calendar');
+  h += '<button class="card dashed" data-a="ownSheet" data-x="' + esc(sel || '') + '" style="text-align:left"><b>' + T('Добавить запись', 'Add an entry') + '</b><span class="small muted">' + T('Съёмка, подготовка, встреча или любое своё дело.', 'Add a shoot, preparation, meeting or any task.') + '</span></button>';
   const prefix = c.y + '-' + pad(c.m + 1);
   const monthList = S.shoots.filter((s) => !s.demo && s.date && (sel ? s.date === sel : s.date.startsWith(prefix))).sort(sortByDate);
   if (sel) h += '<div class="row between pad4"><h3>' + esc(fmtDate(sel, { wd: true })) + '</h3><button class="textbtn" data-a="calPick" data-x="">' + T('Весь месяц', 'Whole month') + '</button></div>';
@@ -1509,7 +1507,7 @@ function vSheet() {
     h += '<div class="row between"><h2>' + (sh.isNew ? T('Новый человек', 'New person') : T('В команде', 'Team member')) + '</h2><button class="iconbtn" data-a="closeSheet" aria-label="' + T('Закрыть', 'Close') + '">' + I.x + '</button></div>' +
       field(T('Имя', 'Name'), '<input class="inp" id="mName" value="' + esc(m.name) + '" placeholder="' + T('Имя', 'Name') + '">') + field(T('Роль на этой съёмке', 'Role on this shoot'), roleSelect('', m.role).replace('data-b=""', 'id="mRole"')) +
       field(T('Сбор', 'Call'), '<input class="inp mono" type="time" data-time="1" id="mCall" value="' + esc(m.call || s.call) + '">') +
-      '<div class="col"><span class="tiny muted">' + T('Как платим', 'Payment') + '</span><div class="chips">' + ['money', 'barter', 'cert', 'mix', 'tfp', 'client'].map((k) => '<button class="chip sm" data-a="memberPay" data-x="' + k + '" aria-pressed="' + ((m.pay || 'money') === k) + '">' + esc(payName(k)) + '</button>').join('') + '</div></div>' +
+      '<div class="col"><span class="tiny muted">' + T('Как платим', 'Payment') + '</span><div class="chips">' + ['money', 'barter', 'mix', 'tfp', 'client'].map((k) => '<button class="chip sm" data-a="memberPay" data-x="' + k + '" aria-pressed="' + ((m.pay || 'money') === k) + '">' + esc(payName(k)) + '</button>').join('') + '</div></div>' +
       (['money', 'mix'].includes(m.pay || 'money') ? '<div class="grid2">' + field(T('Ставка', 'Rate') + currencySuffix(s.currency), '<input class="inp mono" inputmode="numeric" id="mRate" value="' + esc(m.rate) + '">') + field(T('За', 'Per'), '<select class="inp" id="mUnit">' + UNITS.map((u) => '<option value="' + u[0] + '"' + ((m.unit || 'смена') === u[0] ? ' selected' : '') + '>' + esc(L() === 'en' ? u[1] : u[0]) + '</option>').join('') + '</select>') + '</div>' : '') +
       (['barter', 'cert', 'mix'].includes(m.pay) ? field(T('Сумма бартера или сертификата', 'Barter / voucher value') + currencySuffix(s.currency), '<input class="inp mono" inputmode="numeric" id="mBarter" value="' + esc(m.barter || '') + '">') : '') +
       field(T('Для участника', 'Note for this person'), '<input class="inp" id="mNote" value="' + esc(m.note || '') + '" placeholder="' + T('монтаж входит, привозит свой свет…', 'editing included, brings own light…') + '">') +
@@ -1544,10 +1542,10 @@ function vSheet() {
     if (own) h += '<span id="ownCalendarConflict" class="small muted" role="status">' + esc(ownCalendarWarning(s)) + '</span>';
     if (own && sh.isNew) h += field(T('Валюта','Currency'), currencySelect(s.currency, 'id="oCurrency"'));
     h += '<div class="grid2">' + field(T('Роль', 'Role'), roleSelect('', s.my.role).replace('data-b=""', 'id="oRole"')) + field(T('Деньгами', 'Money') + currencySuffix(s.currency), '<input class="inp mono" inputmode="numeric" id="oFee" value="' + esc(s.my.fee) + '" placeholder="0">') + '</div>' +
-      '<div class="chips">' + ['money', 'barter', 'cert', 'mix', 'tfp'].map((k) => '<button class="chip sm" data-a="sheetPay" data-x="' + k + '" aria-pressed="' + ((s.my.pay || 'money') === k) + '">' + esc(payName(k)) + '</button>').join('') + '</div>' +
+      '<div class="chips">' + ['money', 'barter', 'mix', 'tfp'].map((k) => '<button class="chip sm" data-a="sheetPay" data-x="' + k + '" aria-pressed="' + ((s.my.pay || 'money') === k) + '">' + esc(payName(k)) + '</button>').join('') + '</div>' +
       (['barter', 'cert', 'mix'].includes(s.my.pay) ? field(T('Сумма бартера или сертификата', 'Barter / voucher value') + currencySuffix(s.currency), '<input class="inp mono" inputmode="numeric" id="oBarter" value="' + esc(s.my.barter || '') + '">') : '') +
       '<div class="row between"><span>' + T('Смен', 'Shifts') + '</span><span class="row"><button class="iconbtn" data-a="sheetShift" data-x="-1">−</button><span class="mono" id="oShifts" style="min-width:24px;text-align:center">' + s.my.shifts + '</span><button class="iconbtn" data-a="sheetShift" data-x="1">+</button></span></div>' +
-      '<div class="row wrap"><button class="chip sm" data-a="sheetFlag" data-x="paid" aria-pressed="' + !!s.my.paid + '">' + (s.my.paid ? T('✓ Деньги пришли', '✓ Paid') : T('Жду гонорар', 'Awaiting')) + '</button><button class="chip sm" data-a="sheetFlag" data-x="check" aria-pressed="' + !!s.my.check + '">' + (s.my.check ? T('✓ Чек отправлен', '✓ Receipt') : T('Чек не отправлен', 'No receipt')) + '</button></div>' +
+      '<div class="row wrap"><button class="chip sm" data-a="sheetFlag" data-x="paid" aria-pressed="' + !!s.my.paid + '">' + (s.my.paid ? T('✓ Деньги пришли', '✓ Paid') : T('Жду гонорар', 'Awaiting')) + '</button></div>' +
       '<input class="inp" id="oNote" value="' + esc(s.my.note) + '" placeholder="' + T('Заметка: аванс, переработка', 'Note: advance, overtime') + '">' +
       '<button class="btn big" data-a="saveOwn">' + T('Сохранить', 'Save') + '</button>' + (!sh.isNew && own ? '<button class="btn danger" data-a="deleteOwn">' + T('Удалить', 'Delete') + '</button>' : '') + (!own ? '<a class="btn ghost" href="#/p/' + s.id + '">' + T('Открыть проект', 'Open project') + '</a>' : '');
   }
@@ -1559,7 +1557,7 @@ function vSheet() {
       field(T('Статья', 'Item'), '<input class="inp" id="lLabel" value="' + esc(x.label) + '" placeholder="' + T('Фотограф, аренда света…', 'Photographer, light rental…') + '">') +
       field(T('Что входит', 'What’s included'), '<input class="inp" id="lDesc" value="' + esc(x.desc) + '" placeholder="' + T('кто, сколько, что включено', 'who, how much, what’s included') + '">') +
       '<div class="grid3">' + field(T('Кол-во', 'Qty'), '<input class="inp mono" inputmode="decimal" id="lQty" value="' + esc(x.qty) + '">') + field(T('Ед.', 'Unit'), '<select class="inp" id="lUnit">' + UNITS.map((u) => '<option value="' + u[0] + '"' + (x.unit === u[0] ? ' selected' : '') + '>' + esc(L() === 'en' ? u[1] : u[0]) + '</option>').join('') + '</select>') + field(T('Ставка', 'Rate') + currencySuffix(s.currency), '<input class="inp mono" inputmode="numeric" id="lRate" value="' + esc(x.rate) + '" placeholder="?">') + '</div>' +
-      '<div class="col"><span class="tiny muted">' + T('Как платим', 'Payment') + '</span><div class="chips">' + Object.keys(PAY).filter((k) => k !== 'tfp').map((k) => '<button class="chip sm" data-a="linePay" data-x="' + k + '" aria-pressed="' + ((x.pay || 'money') === k) + '">' + esc(payName(k)) + '</button>').join('') + '</div></div>' +
+      '<div class="col"><span class="tiny muted">' + T('Как платим', 'Payment') + '</span><div class="chips">' + Object.keys(PAY).filter((k) => k !== 'tfp' && k !== 'cert').map((k) => '<button class="chip sm" data-a="linePay" data-x="' + k + '" aria-pressed="' + ((x.pay || 'money') === k) + '">' + esc(payName(k)) + '</button>').join('') + '</div></div>' +
       (showB ? field(T('Сумма бартера или сертификата', 'Barter / voucher value') + currencySuffix(s.currency), '<input class="inp mono" inputmode="numeric" id="lBarter" value="' + esc(x.barter) + '">') : '') +
       sw(T('Под вопросом', 'Open question'), T('ещё не согласовано или ждём сумму', 'not agreed yet or waiting for a number'), x.q, 'lineQ', '') +
       '<button class="btn big" data-a="saveLine">' + T('Сохранить', 'Save') + '</button>' + (!sh.isNew ? '<button class="btn danger" data-a="deleteLine">' + T('Удалить строку', 'Delete line') + '</button>' : '');
