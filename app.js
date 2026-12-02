@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.20 beta';
+const VERSION = '0.15.21 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -25,7 +25,7 @@ const SUB = {
   price: 790,                 // ₽ в месяц
   payUrl: '',                 // ссылка на оплату по СБП из банка
   qr: '',                     // картинка QR-кода (путь к файлу), если есть
-  tg: '',                     // ник в Telegram без @
+  tg: 'fominykhhhh',           // ник в Telegram без @
   wa: '',                     // номер для WhatsApp, только цифры
   trialDays: 3,
   pub: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEhrHIfZAlgDg1cV7unG+No9YgBS15cUqxzTarcsSaT6ZHmYxbpD+xsGGApnrmvspWxIelHEvtUbkJeQ0yMRq8Xw=='
@@ -1403,7 +1403,7 @@ function vGuest(s) {
 /* --- me / income --- */
 function myEntries() {
   const t = todayIso();
-  return S.shoots.filter((s) => !s.demo && s.date && (s.status === 'done' || s.date <= t)).sort((a, b) => sortByDate(b, a));
+  return S.shoots.filter((s) => !s.demo && s.date && (s.src !== 'own' || s.my.fee !== '' || num(s.my.barter) > 0 || (s.calendarType || 'shoot') === 'shoot') && (s.status === 'done' || s.date <= t)).sort((a, b) => sortByDate(b, a));
 }
 function vMe() {
   const p = S.profile;
