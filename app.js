@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.24 beta';
+const VERSION = '0.15.25 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -282,7 +282,7 @@ const I = {
 
 /* ---------- shoot helpers ---------- */
 const getShoot = (id) => S.shoots.find((s) => s.id === id);
-const titleOf = (s) => [s.client, s.what].filter(Boolean).join(' · ') || T('Новая съёмка', 'New shoot');
+const titleOf = (s) => [s.client, s.what].filter(Boolean).join(' · ') || T('Новый проект', 'New project');
 const durationH = (s) => { const a = mins(s.call), b = mins(s.end); if (a == null || b == null || a === b) return 0; return ((b - a + 1440) % 1440) / 60; };
 const dayKey = (s, t) => { const m = mins(t); if (m == null) return 99999; const c = mins(s.call) ?? 0; const end = mins(s.end); return m < c && (end != null ? end < c && m <= end : m < c - 120) ? m + 1440 : m; };
 const sortedTiming = (s) => [...s.timing].sort((a, c) => dayKey(s, a.t) - dayKey(s, c.t));
@@ -328,8 +328,8 @@ function hints(s) {
   const out = [];
   if (s.src === 'set' && s.sentKey && s.sentKey !== snapKey(s)) out.push({ text: T('После отправки ссылки проект изменился. Команда увидит изменения, когда откроет новую ссылку.', 'The project changed after you sent the link. The team sees the changes when they open a new link.'), act: 'tab', arg: 'team', label: T('Разослать', 'Send') });
   const h = durationH(s);
-  if (h > 5 && !hasMeal(s)) out.push({ text: T('Съёмка ' + Math.round(h) + ' ' + plural(Math.round(h), 'час', 'часа', 'часов') + ' — запланируй обед для команды. Кто что не ест — в карточках людей.', 'The shoot is ' + Math.round(h) + 'h long — plan lunch for the team.'), act: 'addLunch', label: T('Добавить обед', 'Add lunch') });
-  if (h > 10) out.push({ text: T('Больше 10 часов — это переработка. Заложи её в смету и предупреди команду.', 'Over 10 hours is overtime. Budget for it and warn the team.') });
+  if (s.src === 'set' && h > 5 && !hasMeal(s)) out.push({ text: T('Съёмка ' + Math.round(h) + ' ' + plural(Math.round(h), 'час', 'часа', 'часов') + ' — запланируй обед для команды. Кто что не ест — в карточках людей.', 'The shoot is ' + Math.round(h) + 'h long — plan lunch for the team.'), act: 'addLunch', label: T('Добавить обед', 'Add lunch') });
+  if (s.src === 'set' && h > 10) out.push({ text: T('Больше 10 часов — это переработка. Заложи её в смету и предупреди команду.', 'Over 10 hours is overtime. Budget for it and warn the team.') });
   if (!s.date) out.push({ text: T('Поставь дату — съёмка появится в календаре.', 'Set a date so it shows in the calendar.'), act: 'tab', arg: 'main', label: T('Указать', 'Set') });
   else if (!s.address && s.src === 'set') out.push({ text: T('Добавь адрес — его получит вся команда.', 'Add the address — the whole team gets it.'), act: 'tab', arg: 'main', label: T('Добавить', 'Add') });
   const noCall = s.team.filter((m) => !m.call).length;
@@ -421,7 +421,7 @@ function nav(active) {
     ['today', I.sun, T('Сегодня', 'Today')],
     ['calendar', I.cal, T('Календарь', 'Calendar')],
     ['projects', I.layers, T('Проекты', 'Projects')],
-    ['me', I.wallet, T('Гонорары', 'Fees')],
+    ['me', I.wallet, T('Профиль', 'Profile')],
     ['people', I.people, T('Контакты', 'Contacts')]
   ];
   return '<nav class="nav" aria-label="' + T('Главное меню', 'Main menu') + '">' + tabs.map(([key, icon, label]) =>
@@ -792,7 +792,7 @@ function vToday() {
   h += safetyCard();
   h += recapBanner();
   if (S.shoots.some(s => !s.demo)) h += tip('today');
-  const all = up.slice(0, 4).flatMap((s) => hints(s).map((x) => ({ ...x, s })));
+  const all = up.filter(s=>s.src==='set').slice(0, 4).flatMap((s) => hints(s).map((x) => ({ ...x, s })));
   if (all.length) {
     h += '<h3 class="pad4">' + T('Сейчас важно', 'Worth doing now') + '</h3>';
     all.slice(0, 3).forEach((x) => { h += '<div class="hint"><span class="dot"></span><div class="col grow" style="gap:6px"><span class="tiny muted">' + esc(titleOf(x.s)) + '</span><span>' + esc(x.text) + '</span></div>' + (x.act ? '<button class="btn sm soft" data-a="' + x.act + '" data-x="' + esc(x.arg || '') + '" data-s="' + x.s.id + '">' + esc(x.label) + '</button>' : '<a class="btn sm soft" href="#/p/' + x.s.id + '">' + T('Открыть', 'Open') + '</a>') + '</div>'; });
@@ -844,7 +844,7 @@ function vNew() {
   if (n) {
     if (!BETA_ACCESS && !S.creationTrialAt) h += '<p class="small pad4">' + T('С первого проекта начнутся 3 бесплатных дня. Затем для новых проектов понадобится подписка. Созданные проекты останутся доступны.', 'Your first project starts a three-day trial. Afterward, creating new projects requires a subscription. Existing projects stay available.') + '</p>';
     h += field(T('Валюта проекта','Project currency'), currencySelect(draft.currency || S.profile.currency, 'data-b="ui.newDraft.currency"'));
-    h += '<div class="card"><div class="grid2">' + field(n === 'personal' ? T('Клиент', 'Client') : n === 'creative' ? T('Название', 'Title') : T('Бренд / клиент', 'Brand / client'), inp('ui.newDraft.client', draft.client, { ph: n === 'personal' ? T('Имя клиента', 'Client name') : n === 'creative' ? 'TFP' : T('Название бренда', 'Brand') })) + field(n === 'custom' ? T('Название проекта', 'Project name') : T('Что снимаем', 'What'), inp('ui.newDraft.what', draft.what, { ph: n === 'custom' ? T('Например, показ коллекции', 'e.g. Runway show') : n === 'personal' ? T('например, портрет', 'e.g. portrait') : T('например, лукбук', 'e.g. lookbook') })) + '</div>' +
+    h += '<div class="card"><div class="grid2">' + field(n === 'personal' ? T('Клиент', 'Client') : n === 'creative' ? T('Название', 'Title') : T('Бренд / клиент', 'Brand / client'), inp('ui.newDraft.client', draft.client, { ph: n === 'personal' ? T('Имя клиента', 'Client name') : n === 'creative' ? 'TFP' : T('Название бренда', 'Brand') })) + field(n === 'custom' ? T('Название проекта', 'Project name') : T('Название проекта', 'Project title'), inp('ui.newDraft.what', draft.what, { ph: n === 'custom' ? T('Например, показ коллекции', 'e.g. Runway show') : n === 'personal' ? T('например, портрет', 'e.g. portrait') : T('например, лукбук', 'e.g. lookbook') })) + '</div>' +
       '<div class="grid2">' + field(T('Дата', 'Date'), inp('ui.newDraft.date', draft.date, { type: 'date' })) + field(T('Сбор', 'Call time'), inp('ui.newDraft.call', draft.call, { type: 'time' })) + '</div></div>';
   }
   h += '</div><div class="cta nonav"><button class="btn big" data-a="createShoot"' + (n ? '' : ' disabled') + '>' + (n ? T('Создать', 'Create') : T('Выбери формат', 'Pick a format')) + '</button></div>';
@@ -1409,7 +1409,7 @@ function vMe() {
   const max = Math.max(1, ...mk.map((k) => months[k]));
   const rl = p.roles.map(roleName).concat(p.ownRole ? [p.ownRole] : []).join(' · ');
   let h = '<div class="screen"><div class="top">' + backBtn('#/today') + '<a class="iconbtn" href="#/settings" aria-label="' + T('Настройки', 'Settings') + '">' + I.gear + '</a></div>';
-  h += '<div class="row pad4" style="gap:14px"><span class="avatar" style="width:60px;height:60px;border-radius:30px;font-size:24px">' + esc(initials(p.name)) + '</span><span class="col grow" style="gap:2px"><b style="font-size:18px">' + esc(p.name || T('Без имени', 'No name')) + '</b><span class="small muted">' + esc(rl) + '</span></span><button class="btn sm soft" data-a="editProfile">' + T('Изменить', 'Edit') + '</button></div>';
+  h += '<div class="row pad4" style="gap:14px"><span class="avatar" style="width:60px;height:60px;border-radius:30px;font-size:24px">' + esc(initials(p.name)) + '</span><span class="col grow" style="gap:2px"><b style="font-size:18px">' + esc(p.name || T('Без имени', 'No name')) + '</b><span class="small muted">' + esc(rl) + '</span></span><button class="btn sm soft" data-a="editProfile">' + T('Редактировать профиль', 'Edit profile') + '</button></div>';
   h += '<div class="card"><span class="small">' + esc([p.city,p.workLocations,p.workLanguages].filter(Boolean).join(' · ')) + '</span><button class="btn soft" data-a="shareProfile">' + T('Поделиться профессиональной карточкой','Share professional card') + '</button></div>';
   if (!BETA_ACCESS) h += '<a class="row between card" href="#/pro" style="flex-direction:row;text-decoration:none;color:inherit;padding:14px 18px"><span class="small">' + esc(subStatusText()) + '</span><span class="badge ' + (isPro() ? 'ok' : 'ink') + '">' + (BETA_ACCESS ? 'Beta' : isPro() ? 'SET Pro' : T('Подписка', 'Subscribe')) + '</span></a>';
   h += '<h1 class="pad4">' + T('Мои гонорары', 'My fees') + '</h1>' + tip('me');
@@ -1521,7 +1521,7 @@ function vSheet() {
     h += '<div class="row between"><h2>' + (sh.isNew ? T('Новое дело', 'New entry') : esc(titleOf(s))) + '</h2><button class="iconbtn" data-a="closeSheet" aria-label="' + T('Закрыть', 'Close') + '">' + I.x + '</button></div>';
     if (own) h += field(T('Название', 'Title'), '<input class="inp" id="oTitle" value="' + esc(s.client || s.what ? titleOf(s) : '') + '" placeholder="' + T('Например, примерка у стилиста', 'e.g. Wardrobe fitting') + '">') +
       field(T('Дата', 'Date'), '<input class="inp" type="date" id="oDate" value="' + esc(s.date) + '" data-a2="ownDate">') + calendarFields(s, true) +
-      '<div class="grid2">' + field(T('Сбор', 'Call'), '<input class="inp mono" type="time" data-time="1" id="oCall" value="' + esc(s.call) + '">') + field(T('Конец', 'Wrap'), '<input class="inp mono" type="time" data-time="1" id="oEnd" value="' + esc(s.end || '') + '">') + '</div><span class="tiny muted">' + T('По времени начала и окончания SET посчитает часы на площадке.', 'Call and wrap give your hours on set — for your recap') + '</span>';
+      '<div class="grid2">' + field(T('Начало', 'Start'), '<input class="inp mono" type="time" data-time="1" id="oCall" value="' + esc(s.call) + '">') + field(T('Окончание', 'End'), '<input class="inp mono" type="time" data-time="1" id="oEnd" value="' + esc(s.end || '') + '">') + '</div><span class="tiny muted">' + T('Время можно указать позже.', 'You can add times later.') + '</span>';
     if (own) h += field(T('Связь с проектом','Linked project'), '<select class="inp" id="oProject"><option value="">'+T('Личное дело','Personal task')+'</option>'+S.shoots.filter(p=>p.src==='set'&&!p.demo).map(p=>'<option value="'+esc(p.id)+'"'+(s.projectId===p.id?' selected':'')+'>'+esc(titleOf(p))+'</option>').join('')+'</select>');
     if (own) h += field(T('Адрес или место', 'Address or location'), '<input class="inp" id="oAddress" value="' + esc(s.address || '') + '">');
     if (own) h += '<span id="ownCalendarConflict" class="small muted" role="status">' + esc(ownCalendarWarning(s)) + '</span>';
@@ -1779,6 +1779,7 @@ const A = {
     if (!canCreate()) { location.hash = '#/pro'; return; }
     const k = ui.newKind; if (!k) return;
     const draft = ui.newDraft;
+    if (!draft.client.trim() && !draft.what.trim()) { toast(T('Укажи название проекта','Enter a project title')); return; }
     const s = newShoot(k, { currency: currencyCode(draft.currency || S.profile.currency), client: draft.client.trim(), what: draft.what.trim(), date: draft.date, call: normTime(draft.call) });
     if (k === 'custom' && ui.newMods) s.modules = { ...ui.newMods };
     startCreationTrial();
@@ -2431,7 +2432,7 @@ document.addEventListener('click', (ev) => {
 });
 document.addEventListener('input', (ev) => {
   const el = ev.target; const b = el.dataset.b;
-  if(el.dataset.currencySearch){const q=el.value.trim().toLowerCase(),sel=el.nextElementSibling;for(const o of sel.options)o.hidden=!!q&&!o.selected&&!o.textContent.toLowerCase().includes(q);return;}
+  if(el.dataset.currencySearch){const q=el.value.trim().toLowerCase(),sel=el.nextElementSibling; if(!sel._allCurrencies)sel._allCurrencies=Array.from(sel.options).map(o=>({value:o.value,label:o.textContent}));const current=sel.value;sel.replaceChildren(...sel._allCurrencies.filter(o=>o.value===current||o.label.toLowerCase().includes(q)).map(o=>new Option(o.label,o.value,false,o.value===current)));return;}
   if (el.dataset.ph) { syncPhone(el, false); return; }
   if (el.classList && el.classList.contains('tlw')) growTa(el);
   if (b) { setPath(b, el.value); if (el.dataset.live) { clearTimeout(el._t); el._t = setTimeout(render, 120); } }
@@ -2439,6 +2440,8 @@ document.addEventListener('input', (ev) => {
 document.addEventListener('change', (ev) => {
   const el = ev.target;
   if (el.dataset.ph) { syncPhone(el, true); return; }
+  if(el.id==='oCurrency' && ui.sheet?.type==='own'){keepOwnInputs();render();return;}
+  if(el.dataset.ownCalendar && ui.sheet?.type==='own'){keepOwnInputs();render();return;}
   if (el.dataset.shootCall) {
     const shoot = getShoot(el.dataset.shootCall);
     const old = shoot.call, next = el.value;
