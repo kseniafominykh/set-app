@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.18 beta';
+const VERSION = '0.15.19 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -35,7 +35,7 @@ const SUB = {
 const currencyCode = v => /^[A-Z]{3}$/.test(String(v || '')) ? String(v) : 'RUB';
 const currencySuffix = v => ' ' + currencyCode(v);
 const currencyOptions = () => typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('currency') : ['AED','AUD','BRL','CAD','CHF','CNY','EUR','GBP','HKD','INR','JPY','KRW','KZT','MXN','RUB','SGD','THB','TRY','USD'];
-const currencySelect = (value, attrs) => '<select class="inp" aria-label="' + T('Валюта','Currency') + '" ' + attrs + '>' + [...new Set([currencyCode(value), ...currencyOptions()])].sort().map(c => '<option value="'+c+'"'+(c===currencyCode(value)?' selected':'')+'>'+c+'</option>').join('') + '</select>';
+const currencySelect = (value, attrs) => {const current=currencyCode(value), popular=[...new Set([current,'USD','EUR','GBP','RUB','AED','CNY','JPY','CHF','CAD','AUD'])], all=[...new Set([...popular,...currencyOptions()])];let names;try{names=new Intl.DisplayNames([L()],{type:'currency'});}catch(e){}const option=c=>'<option value="'+c+'"'+(c===current?' selected':'')+'>'+esc(c+(names?' — '+names.of(c):''))+'</option>';return '<div class="col"><input class="inp" data-currency-search="1" aria-label="'+T('Поиск валюты','Search currencies')+'" placeholder="'+T('Поиск по названию или коду','Search name or code')+'"><select class="inp" data-currency-list="1" aria-label="'+T('Валюта','Currency')+'" '+attrs+'><optgroup label="'+T('Основные','Common')+'">'+popular.map(option).join('')+'</optgroup><optgroup label="'+T('Все валюты','All currencies')+'">'+all.filter(c=>!popular.includes(c)).sort().map(option).join('')+'</optgroup></select></div>';};
 let S = load();
 S.shoots.forEach(migrate);
 const ui = { step: 1, cal: null, calSel: null, sheet: null, tab: 'main', filter: 'active', per: 'year', src: 'all', q: '', onb: null };
@@ -910,6 +910,8 @@ function pMain(s) {
   h += '<div class="card"><div class="grid2">' + field(s.kind === 'personal' ? T('Клиент', 'Client') : T('Бренд / клиент', 'Brand / client'), inp(b + '.client', s.client, { r: true })) + field(T('Что снимаем', 'What'), inp(b + '.what', s.what, { r: true })) + '</div>' +
     field(T('Дата', 'Date'), inp(b + '.date', s.date, { type: 'date', r: true })) + calendarFields(s, false) + '<div class="grid2">' + field(T('Сбор', 'Call'), '<input class="inp mono" type="time" data-shoot-call="' + esc(s.id) + '" value="' + esc(s.call) + '">') + field(T('Конец', 'Wrap'), inp(b + '.end', s.end, { type: 'time', r: true })) + '</div>' +
     field(T('Место', 'Venue'), inp(b + '.place', s.place, { ph: T('Студия, локация', 'Studio, location') })) + field(T('Адрес', 'Address'), inp(b + '.address', s.address, { ph: T('Улица, дом, как пройти', 'Street, how to get in'), r: true })) + '</div>';
+  const linked=S.shoots.filter(e=>e.src==='own'&&e.projectId===s.id).sort(sortByDate);
+  h += '<div class="card"><h3>'+T('Личные дела по проекту','Personal project tasks')+'</h3>'+linked.map(e=>'<button class="li" data-a="editIncome" data-x="'+esc(e.id)+'"><span class="grow">'+esc(titleOf(e))+'</span><span class="tiny">'+esc(fmtDate(e.date))+'</span></button>').join('')+'<button class="btn soft" data-a="projectTask" data-s="'+esc(s.id)+'">'+T('Добавить дело','Add task')+'</button></div>';
   if (s.checklist.length || true) {
     const dn = s.checklist.filter((c) => c.done).length;
     h += '<div class="row between pad4"><h3>' + T('Подготовка', 'Prep') + '</h3><span class="small muted mono">' + dn + '/' + s.checklist.length + '</span></div><div class="card tight">';
@@ -1120,7 +1122,7 @@ function roleSelect(b, val, r) {
 }
 
 /* --- calendar --- */
-const CALENDAR_TYPES = {shoot:['Съёмка','Shoot','#527ACB'],fitting:['Примерка','Fitting','#CD5790'],prep:['Подготовка / закупка','Preparation / sourcing','#A17AC4'],post:['Постпродакшн','Post-production','#478C75'],meeting:['Встреча / кастинг','Meeting / casting','#BB870A'],other:['Другое','Other','#85858E']};
+const CALENDAR_TYPES = {shoot:['Съёмка','Shoot','#527ACB'],fitting:['Примерка','Fitting','#CD5790'],prep:['Подготовка / закупка','Preparation / sourcing','#478C75'],post:['Постпродакшн','Post-production','#BB870A'],meeting:['Встреча / кастинг','Meeting / casting','#A17AC4'],other:['Другое','Other','#85858E']};
 const CALENDAR_COLORS = Object.fromEntries(Object.entries(CALENDAR_TYPES).map(([k,v])=>[k,v[2]]));
 const calendarTypeName = k => {const v=CALENDAR_TYPES[k] || CALENDAR_TYPES.shoot;return T(v[0],v[1]);};
 function calendarBooking(s) {
@@ -1538,6 +1540,7 @@ function vSheet() {
     if (own) h += field(T('Название', 'Title'), '<input class="inp" id="oTitle" value="' + esc(s.client || s.what ? titleOf(s) : '') + '" placeholder="' + T('Например, примерка у стилиста', 'e.g. Wardrobe fitting') + '">') +
       field(T('Дата', 'Date'), '<input class="inp" type="date" id="oDate" value="' + esc(s.date) + '" data-a2="ownDate">') + calendarFields(s, true) +
       '<div class="grid2">' + field(T('Сбор', 'Call'), '<input class="inp mono" type="time" data-time="1" id="oCall" value="' + esc(s.call) + '">') + field(T('Конец', 'Wrap'), '<input class="inp mono" type="time" data-time="1" id="oEnd" value="' + esc(s.end || '') + '">') + '</div><span class="tiny muted">' + T('По времени начала и окончания SET посчитает часы на площадке.', 'Call and wrap give your hours on set — for your recap') + '</span>';
+    if (own) h += field(T('Связь с проектом','Linked project'), '<select class="inp" id="oProject"><option value="">'+T('Личное дело','Personal task')+'</option>'+S.shoots.filter(p=>p.src==='set'&&!p.demo).map(p=>'<option value="'+esc(p.id)+'"'+(s.projectId===p.id?' selected':'')+'>'+esc(titleOf(p))+'</option>').join('')+'</select>');
     if (own) h += field(T('Адрес или место', 'Address or location'), '<input class="inp" id="oAddress" value="' + esc(s.address || '') + '">');
     if (own) h += '<span id="ownCalendarConflict" class="small muted" role="status">' + esc(ownCalendarWarning(s)) + '</span>';
     if (own && sh.isNew) h += field(T('Валюта','Currency'), currencySelect(s.currency, 'id="oCurrency"'));
@@ -1720,6 +1723,7 @@ async function drawRecap(cv, d, o) {
 
 /* ---------- actions ---------- */
 const A = {
+  projectTask: (el)=>{A.ownSheet({dataset:{x:getShoot(el.dataset.s)?.date||todayIso()}});ui.sheet.data.projectId=el.dataset.s;ui.sheet.data.calendarType='prep';render();},
   shareProfile: () => {
     const p = S.profile;
     const rows = [[T('Имя','Name'),p.name],[T('Роли','Roles'),p.roles.map(roleName).concat(p.ownRole || []).join(', ')],[T('Навыки','Skills'),p.skills.map(k => skillName(k.split(':').slice(1).join(':'))).concat(p.ownSkill || []).join(', ')],[T('Опыт','Experience'),p.exp],[T('Основная локация','Based in'),p.city],[T('Рабочие локации','Working in'),p.workLocations],[T('Языки','Languages'),p.workLanguages],[T('Поездки','Travel'),({local:T('Локально','Locally'),country:T('По стране','Domestic'),world:T('По всему миру','Worldwide'),discuss:T('По договорённости','By arrangement')})[p.travel]],[T('Удалённо','Remote'),p.remote === 'yes' ? T('Да','Yes') : p.remote === 'no' ? T('Нет','No') : ''],[T('Портфолио','Portfolio'),p.portfolio]];
@@ -2021,6 +2025,7 @@ function keepLineInputs() { const d = ui.sheet.data; const g = (i) => $('#' + i)
 function keepSheetInputs(ids) { const d = ui.sheet.data; const map = { pName: 'name', pPhone: 'phone', pTg: 'tg', pInsta: 'insta', pNote: 'note' }; ids.forEach((i) => { const e = $('#' + i); if (e) d[map[i]] = e.value; }); }
 function keepOwnInputs() {
   const d = ui.sheet.data; const g = (i) => $('#' + i);
+  if (g('oProject')) d.projectId = g('oProject').value;
   if (g('oCurrency')) d.currency = currencyCode(g('oCurrency').value);
   if (g('oTitle')) { const v = g('oTitle').value.trim(); const parts = v.split(' · '); d.client = parts.length > 1 ? parts.shift() : ''; d.what = parts.join(' · '); }
   if (g('oDate')) d.date = g('oDate').value;
@@ -2441,6 +2446,7 @@ document.addEventListener('click', (ev) => {
 });
 document.addEventListener('input', (ev) => {
   const el = ev.target; const b = el.dataset.b;
+  if(el.dataset.currencySearch){const q=el.value.trim().toLowerCase(),sel=el.nextElementSibling;for(const o of sel.options)o.hidden=!!q&&!o.selected&&!o.textContent.toLowerCase().includes(q);return;}
   if (el.dataset.ph) { syncPhone(el, false); return; }
   if (el.classList && el.classList.contains('tlw')) growTa(el);
   if (b) { setPath(b, el.value); if (el.dataset.live) { clearTimeout(el._t); el._t = setTimeout(render, 120); } }
