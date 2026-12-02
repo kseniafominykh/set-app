@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.13 beta';
+const VERSION = '0.15.14 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -8,7 +8,7 @@ const KEY = 'set.v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
-const num = (v) => Number(String(v ?? '').replace(/[^\d.]/g, '')) || 0;
+const num = (v) => { const raw = String(v ?? '').trim().replace(/[\s\u00a0\u202f]/g, '').replace(',', '.'); const n = /^\d+(?:\.\d+)?$/.test(raw) ? Number(raw) : 0; return Number.isFinite(n) ? n : 0; };
 const money = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const pad = (n) => String(n).padStart(2, '0');
 const isoOf = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -64,14 +64,15 @@ window.addEventListener('pagehide', () => { if (saveTimer != null) flushSave(); 
 const CC = [['7', 'Россия, Казахстан', 'Russia, Kazakhstan', '🇷🇺'], ['375', 'Беларусь', 'Belarus', '🇧🇾'], ['374', 'Армения', 'Armenia', '🇦🇲'], ['994', 'Азербайджан', 'Azerbaijan', '🇦🇿'], ['995', 'Грузия', 'Georgia', '🇬🇪'], ['996', 'Кыргызстан', 'Kyrgyzstan', '🇰🇬'], ['998', 'Узбекистан', 'Uzbekistan', '🇺🇿'], ['992', 'Таджикистан', 'Tajikistan', '🇹🇯'], ['993', 'Туркменистан', 'Turkmenistan', '🇹🇲'], ['373', 'Молдова', 'Moldova', '🇲🇩'], ['90', 'Турция', 'Turkey', '🇹🇷'], ['971', 'ОАЭ', 'UAE', '🇦🇪'], ['381', 'Сербия', 'Serbia', '🇷🇸'], ['382', 'Черногория', 'Montenegro', '🇲🇪'], ['972', 'Израиль', 'Israel', '🇮🇱'], ['66', 'Таиланд', 'Thailand', '🇹🇭'], ['62', 'Индонезия', 'Indonesia', '🇮🇩'], ['49', 'Германия', 'Germany', '🇩🇪'], ['33', 'Франция', 'France', '🇫🇷'], ['39', 'Италия', 'Italy', '🇮🇹'], ['34', 'Испания', 'Spain', '🇪🇸'], ['44', 'Великобритания', 'UK', '🇬🇧'], ['1', 'США, Канада', 'USA, Canada', '🇺🇸']];
 function splitPhone(v) {
   const raw = String(v || '').trim(); const d = raw.replace(/\D/g, '');
-  if (!d) return ['7', ''];
+  if (!d) return [S.lang === 'en' ? '1' : '7', ''];
   if (raw.startsWith('+')) { const c = CC.map((x) => x[0]).sort((a, b) => b.length - a.length).find((c) => d.startsWith(c)); if (c) return [c, d.slice(c.length)]; }
   if (d.length === 11 && (d[0] === '8' || d[0] === '7')) return ['7', d.slice(1)];
-  return ['7', d];
+  return [S.lang === 'en' ? '1' : '7', d];
 }
 function fmtNat(cc, d) {
   d = String(d || '').replace(/\D/g, '');
   if (cc === '7') { if (d.length === 11 && (d[0] === '8' || d[0] === '7')) d = d.slice(1); d = d.slice(0, 10); return d.slice(0, 3) + (d.length > 3 ? ' ' + d.slice(3, 6) : '') + (d.length > 6 ? '-' + d.slice(6, 8) : '') + (d.length > 8 ? '-' + d.slice(8, 10) : ''); }
+  if (cc === '1') { d = d.slice(0, 10); return d.slice(0, 3) + (d.length > 3 ? ' ' + d.slice(3, 6) : '') + (d.length > 6 ? '-' + d.slice(6) : ''); }
   d = d.slice(0, 12);
   if (d.length === 9) return d.slice(0, 2) + ' ' + d.slice(2, 5) + '-' + d.slice(5, 7) + '-' + d.slice(7);
   if (d.length === 8) return d.slice(0, 2) + ' ' + d.slice(2, 5) + '-' + d.slice(5);
@@ -1244,6 +1245,7 @@ async function packJson(o) {
   return 'j' + B64S.enc(bytes);
 }
 async function unpackJson(str) {
+  if (typeof str !== 'string' || str.length > 2000000 || !/^[jz][A-Za-z0-9_-]+$/.test(str)) throw new Error('Invalid invitation');
   let u = B64S.dec(str.slice(1));
   if (str[0] === 'z') { const st = new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw')); u = new Uint8Array(await new Response(st).arrayBuffer()); }
   return JSON.parse(new TextDecoder().decode(u));
@@ -1350,8 +1352,8 @@ async function joinFrom(code) {
   if (originalHash.startsWith('#/join/') && location.hash !== originalHash) return;
   if (!d || d.v !== 1 || !d.s || !d.sid || ![d.s.team, d.s.timing, d.s.looks, d.s.mood].every(rows => rows == null || (Array.isArray(rows) && rows.every(row => row && typeof row === 'object')))) { toast(T('Не удалось открыть приглашение. Попроси прислать новую ссылку.', 'This link is broken — ask for a new one')); location.replace('#/today'); return; }
 
-  const id = importShared(d);
-  location.replace('#/p/' + id);
+  try { const id = importShared(d); location.replace('#/p/' + id); }
+  catch (e) { toast(T('Не удалось открыть приглашение. Попроси новую ссылку.', 'Could not open this invitation. Ask for a new link.')); location.replace('#/today'); }
 }
 const fmtStamp = (ms) => { if (!ms) return ''; const d = new Date(ms); return d.getDate() + ' ' + MON_S[L()][d.getMonth()] + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 function vGuest(s) {
@@ -1968,11 +1970,14 @@ const A = {
     download('set-income-' + todayIso() + '.csv', csv, 'text/csv');
   },
   exportJson: async () => {
-    S.lastBackup = todayIso(); S.backupSnooze = ''; save();
+    try {
     toast(T('Готовим резервную копию…', 'Preparing backup…'));
     const ids = []; S.shoots.forEach((s) => { (s.mood || []).forEach((x) => { if (x.kind === 'img') ids.push(x.id); }); s.looks.forEach((l) => { lookPics(l).forEach((x) => ids.push(x)); }); });
-    const media = {}; for (const id of ids) { const b = await mGet(id); if (b) media[id] = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); }
-    download('set-backup-' + todayIso() + '.json', JSON.stringify({ ...S, media }), 'application/json');
+    const media = {}; for (const id of ids) { const b = await mGet(id); if (b) media[id] = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(null); fr.onabort = () => r(null); fr.readAsDataURL(b); }); }
+    if (Object.values(media).some(v => !v)) throw new Error('Media read failed');
+    download('set-backup-' + todayIso() + '.json', JSON.stringify({ ...S, lastBackup: todayIso(), media }), 'application/json');
+    S.lastBackup = todayIso(); S.backupSnooze = ''; save();
+    } catch (e) { toast(T('Не удалось подготовить копию. Попробуй ещё раз.', 'Could not prepare backup. Please try again.')); }
   },
   importJson: () => $('#importFile').click(),
   wipe: async () => { if (!await askConfirm(T('Точно удалить все съёмки, людей и профиль? Это нельзя отменить.', 'Delete everything? This cannot be undone.'))) return; try {
