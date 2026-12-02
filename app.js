@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.35 beta';
+const VERSION = '0.15.36 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -834,7 +834,7 @@ function vProject(id, tab) {
   tab = tab || 'main';
   const tabs = [['main', T('Обзор', 'Overview')]];
   if (s.modules.mood !== false) tabs.push(['mood', T('Мудборд', 'Moodboard') + ((s.mood || []).length ? ' · ' + s.mood.length : '')]);
-  if (s.modules.timing) tabs.push(['timing', T('Тайминг', 'Schedule')]);
+  if (s.modules.timing) tabs.push(['timing', T('Расписание', 'Schedule')]);
   if (s.modules.team) tabs.push(['team', T('Команда', 'Team') + ' · ' + s.team.length]);
   if (s.modules.looks) tabs.push(['looks', T('Образы', 'Looks') + ' · ' + s.looks.length]);
   if (s.modules.budget) tabs.push(['budget', T('Смета', 'Budget')]);
@@ -847,7 +847,7 @@ function vProject(id, tab) {
   if (tab === 'main') h += '<div class="project-actions"><button class="btn sm" data-a="shareTeam" data-s="' + esc(s.id) + '">' +
     T('Поделиться с командой', 'Share with crew') + '</button>' +
     (s.modules.print ? '<a class="btn sm soft" href="#/p/' + esc(s.id) + '/print">' + T('Материалы для печати', 'Print materials') + '</a>' : '') + '</div>';
-  h += tip({ main: 'project', mood: 'mood', timing: 'timing', team: 'team', looks: 'looks', budget: 'budget' }[tab]);
+
   if (tab === 'main') h += pMain(s);
   if (tab === 'timing') h += pTiming(s) + pTimingClear(s);
   if (tab === 'mood') h += pMood(s);
@@ -862,11 +862,6 @@ function vProject(id, tab) {
 function pMain(s) {
   const b = 'shoot:' + s.id;
   let h = '';
-  const hs = hints(s);
-  if (hs.length) {
-    hs.slice(0, 2).forEach((x) => { h += '<div class="hint"><span class="dot"></span><span class="grow">' + esc(x.text) + '</span>' + (x.act && x.act !== 'tab' ? '<button class="btn sm soft" data-a="' + x.act + '" data-x="' + esc(x.arg || '') + '" data-s="' + s.id + '">' + esc(x.label) + '</button>' : x.act === 'tab' && x.arg !== 'main' ? '<button class="btn sm soft" data-a="go" data-x="#/p/' + s.id + '/' + x.arg + '">' + esc(x.label) + '</button>' : '') + '</div>'; });
-
-  }
   h += '<div class="card"><h3>'+T('Детали проекта','Project details')+'</h3><div class="grid2">' + field(s.kind === 'personal' ? T('Клиент', 'Client') : T('Бренд / клиент', 'Brand / client'), inp(b + '.client', s.client, { r: true })) + field(T('Название проекта', 'Project name'), inp(b + '.what', s.what, { r: true })) + '</div>' +
     field(T('Дата', 'Date'), inp(b + '.date', s.date, { type: 'date', r: true })) + calendarFields(s, false) + '<div class="grid2">' + field(T('Время сбора', 'Call time'), '<input class="inp mono" type="time" data-shoot-call="' + esc(s.id) + '" value="' + esc(s.call) + '">') + field(T('Окончание', 'End time'), inp(b + '.end', s.end, { type: 'time', r: true })) + '</div>' +
     field(T('Место', 'Venue'), inp(b + '.place', s.place, { ph: T('Студия, локация', 'Studio, location') })) + field(T('Адрес', 'Address'), inp(b + '.address', s.address, { ph: T('Улица, дом, как пройти', 'Street, how to get in'), r: true })) + '</div>';
