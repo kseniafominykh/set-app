@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.36 beta';
+const VERSION = '0.15.37 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -883,20 +883,20 @@ function pMain(s) {
 function pTiming(s) {
   const b = 'shoot:' + s.id;
   let h = '';
-  if (!s.timing.length) h += '<div class="empty">' + T('Добавь первое дело в расписание и укажи время.', 'No schedule yet. Add the first line — time and what happens.') + '</div>';
-  h += '<div class="row between pad4"><span class="small muted">' + T('Длительность', 'Duration') + ': <b class="mono">' + (durationH(s) ? durationH(s).toFixed(1).replace('.0', '') + T(' ч', 'h') : '—') + '</b></span>' + (durationH(s) > 5 && !hasMeal(s) ? '<span class="badge warn">' + T('нужен обед', 'add lunch') + '</span>' : '') + '</div>';
+
+  if(s.timing.length) h += '<div class="row between pad4"><span class="small muted">' + T('Длительность', 'Duration') + ': <b class="mono">' + (durationH(s) ? durationH(s).toFixed(1).replace('.0', '') + T(' ч', 'h') : '—') + '</b></span>' + (durationH(s) > 5 && !hasMeal(s) ? '<span class="badge warn">' + T('нужен обед', 'add lunch') + '</span>' : '') + '</div>';
   h += '<div class="card tight">';
   const rows = sortedTiming(s);
   rows.forEach((x) => {
     const p = b + '.timing:' + x.id;
     const open = ui.tlOpen === x.id;
-    h += '<div class="tl">' + inp(p + '.t', x.t, { type: 'time', r: true, aria: T('Время', 'Time'), style: 'padding:0 8px;font-size:15px' }) + '<textarea class="inp tlw" rows="1" data-b="' + p + '.w" aria-label="' + T('Что происходит', 'What happens') + '">' + esc(x.w) + '</textarea><button class="textbtn" data-a="tlToggle" data-x="' + x.id + '" aria-expanded="' + open + '" aria-label="' + T('Подробнее', 'Details') + '">' + (open ? '▴' : '⋯') + '</button></div>';
-    if (open) h += '<div class="col" style="padding:0 0 10px 0;gap:6px"><div class="grid2">' + field(T('До', 'Until'), inp(p + '.t2', x.t2 || '', { type: 'time' })) + field(T('Кто', 'Who'), inp(p + '.who', x.who || '', { ph: T('Например, визажист и модель', 'who') })) + '</div>' + field(T('Что идёт параллельно', 'In parallel / details'), inp(p + '.det', x.det || '', { ph: T('что происходит одновременно', 'what happens at the same time') })) + '<button class="textbtn" style="align-self:flex-start;color:var(--red)" data-a="delRow" data-s="' + s.id + '" data-x="timing|' + x.id + '">' + T('Удалить строку', 'Delete row') + '</button></div>';
+    h += '<div class="tl">' + inp(p + '.t', x.t, { type: 'time', r: true, aria: T('Время', 'Time'), style: 'padding:0 8px;font-size:15px' }) + '<textarea class="inp tlw" rows="1" data-b="' + p + '.w" aria-label="' + T('Что происходит', 'What happens') + '">' + esc(x.w) + '</textarea><button class="btn sm soft" data-a="tlToggle" data-x="' + x.id + '" aria-expanded="' + open + '" aria-label="' + T('Подробнее', 'Details') + '">' + (open ? T('Свернуть','Collapse') : T('Детали','Details')) + '</button></div>';
+    if (open) h += '<div class="col" style="padding:0 0 10px 0;gap:6px"><div class="grid2">' + field(T('Окончание', 'End time'), inp(p + '.t2', x.t2 || '', { type: 'time' })) + field(T('Участники', 'Participants'), inp(p + '.who', x.who || '', { ph: T('Например, визажист и модель', 'who') })) + '</div>' + field(T('Что идёт параллельно', 'In parallel / details'), inp(p + '.det', x.det || '', { ph: T('что происходит одновременно', 'what happens at the same time') })) + '<button class="textbtn" style="align-self:flex-start;color:var(--red)" data-a="delRow" data-s="' + s.id + '" data-x="timing|' + x.id + '">' + T('Удалить строку', 'Delete row') + '</button></div>';
     else if (x.t2 || x.who || x.det) h += '<div class="tiny muted" style="padding:0 0 10px 104px;margin-top:-4px">' + esc([x.t2 && T('до ', 'till ') + x.t2, x.who, x.det].filter(Boolean).join(' · ')) + '</div>';
   });
-  if (!rows.length) h += '<div class="empty">' + T('Укажи, что запланировано и на какое время.', 'Empty — add your own rows.') + '</div>';
-  h += '</div><div class="grid2"><button class="btn soft" data-a="addTiming" data-s="' + s.id + '">' + T('+ Строка', '+ Row') + '</button>' + (!hasMeal(s) ? '<button class="btn soft" data-a="addLunch" data-s="' + s.id + '">' + T('+ Обед', '+ Lunch') + '</button>' : '<span></span>') + '</div>';
-  h += (mins(s.end) != null && mins(s.call) != null && mins(s.end) < mins(s.call) ? '<span class="small pad4">' + T('Съёмка через полночь: конец ' + esc(s.end) + ' — уже следующего дня. Тайминг идёт по порядку от сбора.', 'Overnight shoot: wrap at ' + esc(s.end) + ' is the next day.') + '</span>' : '') + '<span class="tiny muted pad4">' + T('Если смена длинная, заложи время на обед и уточни условия переработки.', 'Tip: over 5 hours — feed the team. Over 10 — overtime.') + '</span>';
+  if (!rows.length) h += '<div class="empty">' + T('Расписание пока пустое', 'No activities yet') + '</div>';
+  h += '</div><div class="grid2"><button class="btn soft" data-a="addTiming" data-s="' + s.id + '">' + T('+ Добавить дело', '+ Add activity') + '</button>' + (!hasMeal(s) ? '<button class="btn soft" data-a="addLunch" data-s="' + s.id + '">' + T('+ Обед', '+ Lunch') + '</button>' : '<span></span>') + '</div>';
+  h += (mins(s.end) != null && mins(s.call) != null && mins(s.end) < mins(s.call) ? '<span class="small pad4">' + T('Съёмка через полночь: конец ' + esc(s.end) + ' — уже следующего дня. Тайминг идёт по порядку от сбора.', 'Overnight shoot: wrap at ' + esc(s.end) + ' is the next day.') + '</span>' : '');
   return h;
 }
 function pTimingClear(s) { return s.timing.length ? '<button class="textbtn" data-a="clearTiming" data-s="' + s.id + '">' + T('Очистить тайминг', 'Clear schedule') + '</button>' : ''; }
