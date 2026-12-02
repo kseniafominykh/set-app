@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.34 beta';
+const VERSION = '0.15.35 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -36,7 +36,7 @@ const SUB = {
 const currencyCode = v => /^[A-Z]{3}$/.test(String(v || '')) ? String(v) : 'RUB';
 const currencySuffix = v => ' ' + currencyCode(v);
 const currencyOptions = () => typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('currency') : ['AED','AUD','BRL','CAD','CHF','CNY','EUR','GBP','HKD','INR','JPY','KRW','KZT','MXN','RUB','SGD','THB','TRY','USD'];
-const currencySelect = (value, attrs) => {const current=currencyCode(value), popular=[...new Set([current,'USD','EUR','GBP','RUB','AED','CNY','JPY','CHF','CAD','AUD'])], all=[...new Set([...popular,...currencyOptions()])];let names;try{names=new Intl.DisplayNames([L()],{type:'currency'});}catch(e){}const option=c=>'<option value="'+c+'"'+(c===current?' selected':'')+'>'+esc(c+(names?' — '+names.of(c):''))+'</option>';return '<div class="col"><input class="inp" data-currency-search="1" aria-label="'+T('Поиск валюты','Search currencies')+'" placeholder="'+T('Поиск по названию или коду','Search name or code')+'"><select class="inp" data-currency-list="1" aria-label="'+T('Валюта','Currency')+'" '+attrs+'><optgroup label="'+T('Основные','Common')+'">'+popular.map(option).join('')+'</optgroup><optgroup label="'+T('Все валюты','All currencies')+'">'+all.filter(c=>!popular.includes(c)).sort().map(option).join('')+'</optgroup></select></div>';};
+const currencySelect = (value, attrs) => {const current=currencyCode(value), popular=[...new Set([current,'USD','EUR','GBP','RUB','AED','CNY','JPY','CHF','CAD','AUD'])], all=[...new Set([...popular,...currencyOptions()])];let names;try{names=new Intl.DisplayNames([L()],{type:'currency'});}catch(e){}const option=c=>'<option value="'+c+'"'+(c===current?' selected':'')+'>'+esc(c+(names?' — '+names.of(c):''))+'</option>';return '<div class="col"><select class="inp" data-currency-list="1" aria-label="'+T('Валюта','Currency')+'" '+attrs+'><optgroup label="'+T('Основные','Common')+'">'+popular.map(option).join('')+'</optgroup><optgroup label="'+T('Все валюты','All currencies')+'">'+all.filter(c=>!popular.includes(c)).sort().map(option).join('')+'</optgroup></select></div>';};
 let S = load();
 S.shoots.forEach(migrate);
 const ui = { step: 1, cal: null, calSel: null, sheet: null, tab: 'main', filter: 'active', per: 'year', src: 'all', q: '', onb: null };
