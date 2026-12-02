@@ -268,3 +268,5 @@ body:has(.sheet-bg) { overflow: hidden; }
 /* Accessible checklist targets */
 button.check { min-width:44px; min-height:44px; }
 .chip.sm { min-height:44px; }
+
+.budget-print {padding:24px;background:white;color:#222;overflow-wrap:anywhere}.budget-print table{width:100%;border-collapse:collapse;font-size:12px}.budget-print td,.budget-print th{padding:10px 6px;border-bottom:1px solid #ccc;text-align:left}.budget-print tr{break-inside:avoid}.budget-print p{white-space:pre-wrap}
