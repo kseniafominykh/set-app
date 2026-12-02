@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.21 beta';
+const VERSION = '0.15.22 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -638,22 +638,20 @@ document.addEventListener('visibilitychange', () => {
 /* --- onboarding --- */
 function vTour() {
   const slides = [
-    ['glow-pink', T('Знакомство с приложением', 'Quick tour'), T('Добро пожаловать в SET', 'Welcome to SET'),
-      T('Здесь можно вести календарь съёмок, следить за гонорарами и собирать команду.',
-        'Keep track of shoots and fees, and plan shoots with your crew. Here’s a quick look around.'),
-      T('Пример записи', 'Sample entry'), T('Пятница · лукбук', 'Friday · lookbook'), T('Студия B · Гонорар 25 000 ₽', 'Studio B · 25,000 ₽ fee')],
-    ['glow-lemon', T('Для организатора съёмки', 'For the shoot organizer'), T('Как собрать команду', 'Crew, estimate, and call sheet'),
-      T('Добавь команду и гонорары. Заказчику можно отправить смету, а участникам — адрес и время сбора.',
-        'Add your crew and their rates. Share the estimate with your client and the call sheet with the crew.'),
-      T('Смета на лукбук', 'Lookbook estimate'), T('55 000 ₽', '55,000 ₽'),
-      T('Гонорары команды, аренда студии и резерв', 'Crew fees, studio rental, and contingency')],
-    ['glow-teal', T('Календарь и гонорары', 'Calendar and fees'), T('Смены и гонорары', 'When’s the shoot? Who still owes you?'),
-      T('Запиши дату съёмки и гонорар. В календаре будет видно, какие дни заняты, а в гонорарах — за какие смены тебе уже заплатили.',
-        'Add a shoot even if you booked it in a chat. Log the fee and mark it paid when the money comes in.'),
-      T('Пятница · лукбук', 'Friday · lookbook'), T('25 000 ₽', '25,000 ₽'),
-      T('Жду гонорар', 'Awaiting payment · saved to calendar')]
+    ['glow-pink', T('Творите. Остальное — на нас.', 'Create. We’ll handle the rest.'), T('Больше времени на творчество', 'More time to create'),
+      T('SET — рабочее пространство для творческих людей. Планируй свою работу и организуй проекты, не теряя идеи среди переписок и таблиц.', 'SET is a workspace for creative people. Plan your work and organize projects without losing ideas in chats and spreadsheets.'),
+      T('В одном месте', 'In one place'), T('Твоя работа. Твои проекты.', 'Your work. Your projects.'), T('Календарь · команда · задачи · гонорары', 'Calendar · crew · tasks · fees')],
+    ['glow-lemon', T('Когда ты организуешь проект', 'When you organize a project'), T('От идеи до результата', 'From idea to delivery'),
+      T('Собери команду, добавь референсы, составь тайминг и смету. Отправь участникам ссылку с деталями проекта.', 'Build your crew, collect references, plan the schedule and budget. Share project details with participants via a link.'),
+      T('Твой проект', 'Your project'), T('Подготовка → съёмка → постпродакшн', 'Prep → shoot → post-production'), T('Контакты, материалы и организационные детали', 'Contacts, materials and production details')],
+    ['glow-teal', T('Когда ты работаешь самостоятельно', 'When you manage your own work'), T('Вся рабочая жизнь под рукой', 'Your working life in one place'),
+      T('Добавляй свои съёмки, примерки, встречи и задачи. Следи за занятостью и оплатой в выбранной валюте — даже если проект организован не в SET.', 'Add your shoots, fittings, meetings and tasks. Track your schedule and payments in your chosen currency, even for projects organized outside SET.'),
+      T('Личный календарь', 'Personal calendar'), T('Работа в твоём ритме', 'Work at your own pace'), T('Подготовка · съёмки · встречи · постпродакшн', 'Prep · shoots · meetings · post-production')],
+    ['glow-pink', T('Начни с того, что нужно тебе', 'Start with what you need'), T('SET — твоё пространство', 'Make SET yours'),
+      T('Создай первый проект или добавь дело в календарь. Профиль можно заполнить позже. Данные хранятся на этом устройстве; сохраняй резервные копии.', 'Create your first project or add a calendar entry. You can complete your profile later. Data is stored on this device; keep backups.'),
+      T('Бесплатная бета-версия', 'Free beta'), T('Попробуй в своей работе', 'Try it in your own work'), T('На iPhone: Safari → Поделиться → На экран Домой. На Android: меню Chrome → установка.', 'iPhone: Safari → Share → Add to Home Screen. Android: Chrome menu → install.')]
   ];
-  const n = ui.tourPage || 0, [color, audience, title, description, label, value, detail] = slides[n];
+  const n = Math.max(0, Math.min(slides.length - 1, ui.tourPage || 0)), [color, audience, title, description, label, value, detail] = slides[n];
   const navButton = (action, text, cls) => '<button class="btn ' + cls + '" data-a="' + action + '">' + text + '</button>';
   const progress = slides.map((_, index) => '<button class="tour-step" data-a="pickTour" data-x="' + index + '" aria-label="' + T('Экран знакомства ', 'Tour screen ') + (index + 1) + T(' из ', ' of ') + slides.length + '"' + (n === index ? ' aria-current="step"' : '') + '><span></span></button>').join('');
   return '<main class="screen intro" id="setTour"><header class="top"><span class="logo">set</span><div class="chips">' +
@@ -662,8 +660,8 @@ function vTour() {
     '<h1>' + title + '</h1><p>' + description + '</p><section class="card ' + color + '"><span class="kicker">' + label + '</span>' +
     (value ? '<h2>' + value + '</h2>' : '') + '<span>' + detail +
     '</span></section><div class="row">' + (n ? navButton('tourBack', T('Назад','Back'), 'soft') : '') +
-    (n === slides.length - 1 ? navButton('endTour', T('Открыть SET','Open SET'), 'grow') : navButton('tourNext', n ? T('Дальше', 'Next') : T('Начать знакомство', 'Take the tour'), 'grow')) +
-    '</div>' + (!n && !ui.replayTour ? navButton('tourDemo', T('Посмотреть пример', 'Explore a sample'), 'soft') : '') + (n < slides.length - 1 ? navButton('endTour', T('Сразу в приложение', 'Go to SET'), 'ghost') : '') + '<a class="tiny muted" href="privacy.html">' + T('Данные и конфиденциальность', 'Data and privacy') + '</a></main>';
+    (n === slides.length - 1 ? navButton('endTour', T('Открыть SET','Open SET'), 'grow') : navButton('tourNext', n ? T('Дальше', 'Next') : T('Как работает SET', 'How SET works'), 'grow')) +
+    '</div>' + (!n && !ui.replayTour ? navButton('tourDemo', T('Посмотреть пример', 'Explore a sample'), 'soft') : '') + (n < slides.length - 1 ? navButton('endTour', T('Пропустить', 'Skip'), 'ghost') : '') + '<a class="tiny muted" href="privacy.html">' + T('Данные и конфиденциальность', 'Data and privacy') + '</a></main>';
 }
 let tourTouch;
 document.addEventListener('touchstart', ev => {
@@ -1747,7 +1745,7 @@ const A = {
     } else { shoot.sentKey = sh.sentKey; }
     save(); closeSheet();
   },
-  tourNext: () => { ui.tourPage = Math.min(2, (ui.tourPage || 0) + 1); render(); },
+  tourNext: () => { ui.tourPage = Math.min(3, (ui.tourPage || 0) + 1); render(); },
   tourBack: () => { ui.tourPage = Math.max(0, (ui.tourPage || 0) - 1); render(); },
   tourDemo: () => { S.profile.tourSeen = true; ui.replayTour = false; ui.tourPage = 0; save(); A.demo(); },
   replayTour: () => { ui.replayTour = true; ui.tourPage = 0; render(); },
@@ -1756,7 +1754,7 @@ const A = {
     const first = !S.profile.tourSeen && !ui.replayTour;
     S.profile.tourSeen = true;
     ui.replayTour = false; ui.tourPage = 0; save();
-    if (first && !S.profile.onboarded) { ui.onb = { step: 1 }; location.hash = '#/welcome'; }
+    if (first) { location.hash = '#/today'; }
     render();
   },
   go: (el) => { location.hash = el.dataset.x; },
