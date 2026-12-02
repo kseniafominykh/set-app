@@ -1223,7 +1223,7 @@ function vCalendar() {
     const dd = parseIso(s.date);
     const own = s.src === 'own';
     const call = s.src === 'guest' ? s.team.find(m => m.id === s.guest?.me)?.call || s.call : s.call;
-    h += '<a class="card ' + (own ? 'dashed' : 'glow-' + (KINDS[s.kind]?.glow || 'pink')) + '" ' + workEntryAttrs(s) + ' style="text-decoration:none;color:inherit;flex-direction:row;gap:14px"><span class="col" style="gap:0;min-width:70px"><span class="tiny">' + esc(WD_L[L()][dd.getDay()]) + '</span><span class="big-date" style="font-size:44px">' + dd.getDate() + '</span><span class="big-date" style="font-size:22px">' + MON_S[L()][dd.getMonth()].toUpperCase() + '</span></span><span class="col grow" style="gap:6px"><b style="font-weight:600">' + esc(titleOf(s)) + '</b><span class="tiny muted">' + calendarEntryLabel(s) + '</span>' + (own ? '<span class="tiny muted">' + T('вручную', 'outside SET') + (s.my.fee !== '' ? ' · ' + (num(s.my.fee) ? money(num(s.my.fee)) + ' ₽' : 'TFP') : '') + '</span>' : '') +
+    h += '<a class="card ' + (own ? 'dashed' : 'glow-' + (KINDS[s.kind]?.glow || 'pink')) + '" ' + workEntryAttrs(s) + ' style="text-decoration:none;color:inherit;flex-direction:row;gap:14px"><span class="col" style="gap:0;min-width:70px"><span class="tiny">' + esc(WD_L[L()][dd.getDay()]) + '</span><span class="big-date" style="font-size:44px">' + dd.getDate() + '</span><span class="big-date" style="font-size:22px">' + MON_S[L()][dd.getMonth()].toUpperCase() + '</span></span><span class="col grow" style="gap:6px"><b style="font-weight:600">' + esc(titleOf(s)) + '</b><span class="tiny muted">' + calendarEntryLabel(s) + '</span>' + (own ? '<span class="tiny muted">' + T('вручную', 'outside SET') + (s.my.fee !== '' ? ' · ' + (num(s.my.fee) ? money(num(s.my.fee)) + currencySuffix(s.currency) : 'TFP') : '') + '</span>' : '') +
       (call ? '<span class="row between small" style="background:rgba(255,255,255,.45);border-radius:10px;padding:6px 10px"><b>' + esc(call) + '</b><span>' + T('сбор', 'call') + '</span></span>' : '') + (s.end ? '<span class="row between small" style="background:rgba(255,255,255,.45);border-radius:10px;padding:6px 10px"><b>' + esc(s.end) + '</b><span>' + T('конец', 'wrap') + '</span></span>' : '') + '</span></a>';
   });
   h += '<span class="tiny muted pad4">' + T('Записи, которые ты добавляешь вручную, видны только тебе.', 'Only you see shoots outside SET.') + '</span></div>' + nav('calendar');
@@ -1542,6 +1542,7 @@ function vSheet() {
       '<div class="grid2">' + field(T('Сбор', 'Call'), '<input class="inp mono" type="time" data-time="1" id="oCall" value="' + esc(s.call) + '">') + field(T('Конец', 'Wrap'), '<input class="inp mono" type="time" data-time="1" id="oEnd" value="' + esc(s.end || '') + '">') + '</div><span class="tiny muted">' + T('По времени начала и окончания SET посчитает часы на площадке.', 'Call and wrap give your hours on set — for your recap') + '</span>';
     if (own) h += field(T('Адрес или место', 'Address or location'), '<input class="inp" id="oAddress" value="' + esc(s.address || '') + '">');
     if (own) h += '<span id="ownCalendarConflict" class="small muted" role="status">' + esc(ownCalendarWarning(s)) + '</span>';
+    if (own && sh.isNew) h += field(T('Валюта','Currency'), currencySelect(s.currency, 'id="oCurrency"'));
     h += '<div class="grid2">' + field(T('Роль', 'Role'), roleSelect('', s.my.role).replace('data-b=""', 'id="oRole"')) + field(T('Деньгами', 'Money') + currencySuffix(s.currency), '<input class="inp mono" inputmode="numeric" id="oFee" value="' + esc(s.my.fee) + '" placeholder="0">') + '</div>' +
       '<div class="chips">' + ['money', 'barter', 'cert', 'mix', 'tfp'].map((k) => '<button class="chip sm" data-a="sheetPay" data-x="' + k + '" aria-pressed="' + ((s.my.pay || 'money') === k) + '">' + esc(payName(k)) + '</button>').join('') + '</div>' +
       (['barter', 'cert', 'mix'].includes(s.my.pay) ? field(T('Сумма бартера или сертификата', 'Barter / voucher value') + currencySuffix(s.currency), '<input class="inp mono" inputmode="numeric" id="oBarter" value="' + esc(s.my.barter || '') + '">') : '') +
@@ -1551,7 +1552,7 @@ function vSheet() {
       '<button class="btn big" data-a="saveOwn">' + T('Сохранить', 'Save') + '</button>' + (!sh.isNew && own ? '<button class="btn danger" data-a="deleteOwn">' + T('Удалить', 'Delete') + '</button>' : '') + (!own ? '<a class="btn ghost" href="#/p/' + s.id + '">' + T('Открыть проект', 'Open project') + '</a>' : '');
   }
   if (sh.type === 'line') {
-    const x = sh.data;
+    const s = getShoot(sh.s); const x = sh.data;
     const showB = ['barter', 'cert', 'mix'].includes(x.pay);
     h += '<div class="row between"><h2>' + (sh.isNew ? T('Новая строка', 'New line') : T('Строка сметы', 'Budget line')) + '</h2><button class="iconbtn" data-a="closeSheet" aria-label="' + T('Закрыть', 'Close') + '">' + I.x + '</button></div>' +
       field(T('Раздел', 'Section'), '<select class="inp" id="lSec">' + SECTIONS.map(([k]) => '<option value="' + k + '"' + (x.sec === k ? ' selected' : '') + '>' + esc(secName(k)) + '</option>').join('') + '</select>') +
@@ -2022,6 +2023,7 @@ function keepLineInputs() { const d = ui.sheet.data; const g = (i) => $('#' + i)
 function keepSheetInputs(ids) { const d = ui.sheet.data; const map = { pName: 'name', pPhone: 'phone', pTg: 'tg', pInsta: 'insta', pNote: 'note' }; ids.forEach((i) => { const e = $('#' + i); if (e) d[map[i]] = e.value; }); }
 function keepOwnInputs() {
   const d = ui.sheet.data; const g = (i) => $('#' + i);
+  if (g('oCurrency')) d.currency = currencyCode(g('oCurrency').value);
   if (g('oTitle')) { const v = g('oTitle').value.trim(); const parts = v.split(' · '); d.client = parts.length > 1 ? parts.shift() : ''; d.what = parts.join(' · '); }
   if (g('oDate')) d.date = g('oDate').value;
   if (g('oCalendarType')) d.calendarType = g('oCalendarType').value;
@@ -2295,7 +2297,7 @@ function loadDemo() {
     mila = person(T('Модель 1', 'Model 1'), 'model'), sasha = person(T('Модель 2', 'Model 2'), 'model'),
     lena = person(T('Стилист', 'Stylist'), 'stylist'), dima = person(T('Осветитель', 'Lighting technician'), 'light');
   const M = (p, call, rate, status) => ({ id: uid(), pid: '', name: p.name, role: p.role, call, rate, unit: 'смена', pay: rate ? 'money' : 'tfp', barter: '', note: '', status, paid: false });
-  const b = newShoot('brand', { client: '', what: T('Пример · Лукбук', 'Sample · Lookbook'), date: dIso(3), place: T('Студия Свет', 'Studio Light'), address: T('ул. Пушкина, 12, 3 этаж, зал «Белый»', '12 Pushkin St, 3rd floor') });
+  const b = newShoot('brand', { currency: 'RUB', client: '', what: T('Пример · Лукбук', 'Sample · Lookbook'), date: dIso(3), place: T('Студия Свет', 'Studio Light'), address: T('ул. Пушкина, 12, 3 этаж, зал «Белый»', '12 Pushkin St, 3rd floor') });
   b.team = [M(ola, '09:00', '25000', 'yes'), M(karina, '08:45', '12000', 'yes'), M(mila, '09:15', '15000', 'asked'), M(sasha, '10:30', '15000', ''), M(lena, '08:30', '12000', 'yes'), M(dima, '08:30', '8000', 'yes')];
   b.looks = [[T('Нежный беж', 'Soft beige'), mila.name, T('льняной костюм, лоферы', 'linen suit, loafers')], [T('Город', 'City'), sasha.name, T('тренч, джинсы', 'trench, jeans')], [T('Вечер', 'Evening'), mila.name, T('шёлковое платье', 'silk dress')], [T('Выходной', 'Weekend'), sasha.name, T('трикотаж, кеды', 'knitwear, sneakers')]].map((x) => ({ id: uid(), name: x[0], model: x[1], clothes: x[2], makeup: T('нюд', 'nude'), hair: T('гладкий пучок', 'sleek bun'), mua: karina.name, ref: '', done: false }));
   const ck = (arr) => arr.map((text) => ({ id: uid(), text, done: false }));
