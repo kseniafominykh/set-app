@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.29 beta';
+const VERSION = '0.15.30 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -58,7 +58,7 @@ function flushSave() {
   clearTimeout(saveTimer);
   saveTimer = null;
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
-  catch (e) { toast(T('Не получилось сохранить: память телефона заполнена', 'Could not save: storage is full')); }
+  catch (e) { toast(T('Не удалось сохранить данные на устройстве. Проверь доступ к хранилищу и свободное место.', 'Could not save on this device. Check storage access and available space.')); }
 }
 function save() {
   clearTimeout(saveTimer);
@@ -1762,7 +1762,7 @@ const A = {
   toggleCheck: (el) => { const s = getShoot(el.dataset.s); const c = s.checklist.find((x) => x.id === el.dataset.x); c.done = !c.done; save(); render(); },
   addCheck: (el) => { const s = getShoot(el.dataset.s); const v = $('#newCheck').value.trim(); if (!v) return; s.checklist.push({ id: uid(), text: v, done: false }); save(); render(); $('#newCheck')?.focus(); },
   delRow: async (el) => { const s = getShoot(el.dataset.s); const [arr, id] = el.dataset.x.split('|'); if (arr === 'looks' && !await askConfirm(T('Удалить образ?', 'Delete this look?'))) return; if (arr === 'looks') { const l = s.looks.find((x) => x.id === id); if (l) lookPics(l).forEach(mDel); } s[arr] = s[arr].filter((x) => x.id !== id); save(); render(); },
-  useTemplate: (el) => { const s = getShoot(el.dataset.s); s.timing = genTiming(s); save(); render(); },
+  useTemplate: async (el) => { const s = getShoot(el.dataset.s); if (s.timing.length && !await askConfirm(T('Заменить текущее расписание шаблоном?','Replace the existing schedule with a template?'))) return; s.timing = genTiming(s); save(); render(); },
   tlToggle: (el) => { ui.tlOpen = ui.tlOpen === el.dataset.x ? null : el.dataset.x; render(); },
   clearTiming: async (el) => { if (!await askConfirm(T('Удалить все строки тайминга?', 'Clear the whole schedule?'))) return; const s = getShoot(el.dataset.s); s.timing = []; save(); render(); },
   addTiming: (el) => { const s = getShoot(el.dataset.s); const all = sortedTiming(s); const last = all[all.length - 1]; s.timing.push({ id: uid(), t: last && last.t2 ? last.t2 : '', w: '' }); save(); render(); },
@@ -1963,7 +1963,7 @@ const A = {
     try {
     toast(T('Готовим резервную копию…', 'Preparing backup…'));
     const ids = []; S.shoots.forEach((s) => { (s.mood || []).forEach((x) => { if (x.kind === 'img') ids.push(x.id); }); s.looks.forEach((l) => { lookPics(l).forEach((x) => ids.push(x)); }); });
-    const media = {}; for (const id of ids) { const b = await mGet(id); if (b) media[id] = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(null); fr.onabort = () => r(null); fr.readAsDataURL(b); }); }
+    const media = {}; for (const id of ids) { const b = await mGet(id); if (!b) throw new Error('Missing media'); media[id] = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(null); fr.onabort = () => r(null); fr.readAsDataURL(b); }); }
     if (Object.values(media).some(v => !v)) throw new Error('Media read failed');
     download('set-backup-' + todayIso() + '.json', JSON.stringify({ ...S, lastBackup: todayIso(), media }), 'application/json');
     S.lastBackup = todayIso(); S.backupSnooze = ''; save();
