@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.31 beta';
+const VERSION = '0.15.32 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -1959,7 +1959,7 @@ const A = {
     if (d.src === 'own' && !d.date) { toast(T('Выбери дату', 'Set a date')); return; }
     const i = S.shoots.findIndex((x) => x.id === d.id);
     if (i >= 0) S.shoots[i] = d; else S.shoots.push(d);
-    save(); toast(T('Сохранено', 'Saved')); closeSheet();
+    save(); toast(storageReadFailed ? T('Добавлено временно','Added for this session') : T('Сохранено', 'Saved')); closeSheet();
   },
   deleteOwn: async () => { if (!await askConfirm(T('Удалить эту запись?', 'Delete this entry?'))) return; S.shoots = S.shoots.filter((x) => x.id !== ui.sheet.data.id); save(); closeSheet(); },
   exportCsv: () => {
@@ -2296,7 +2296,6 @@ function route() {
 }
 let lastHash = '';
 function render() {
-  if(storageReadFailed){ $('#app').innerHTML='<div class="screen"><div class="card"><h1>SET</h1><p>'+T('Не удалось прочитать сохранённые данные. SET не будет их перезаписывать. Не очищай данные браузера. Попробуй снова открыть приложение или обратись в поддержку.','Saved data could not be read. SET will not overwrite it. Do not clear browser data. Reopen the app or contact support.')+'</p><a class="btn" href="https://t.me/fominykhhhh">'+T('Поддержка','Support')+'</a></div></div>';return;}
   clearTimeout(window._rt);
   const linkedShoot = /^#\/p\/([^/]+)/.exec(location.hash);
   const invited = location.hash.startsWith('#/join/') || (linkedShoot && getShoot(linkedShoot[1])?.src === 'guest');
@@ -2337,7 +2336,8 @@ function render() {
   document.body.style.background = a === 'p' && c === 'onset' ? '#1A1A22' : '';
   if (a === 'p' && c === 'onset') startCoach(); else stopCoach();
   const app = $('#app');
-  app.innerHTML = html + vSheet();
+  const recoveryNotice = storageReadFailed ? '<div class="card" role="status" style="margin:12px"><span class="small">'+T('Старые данные сейчас недоступны. Можно продолжить работу, но новые изменения временные. Перед закрытием сохрани резервную копию.','Previous data is unavailable. You can continue working, but changes are temporary. Export a backup before closing.')+'</span><button class="btn soft" data-a="exportJson">'+T('Сохранить копию','Export backup')+'</button></div>' : '';
+  app.innerHTML = recoveryNotice + html + vSheet();
   const main = $('.screen', app);
   if (main) main.setAttribute('role', 'main');
   const sheet = $('#app > .sheet-bg .sheet');
