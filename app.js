@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.28 beta';
+const VERSION = '0.15.29 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -741,7 +741,7 @@ function vToday() {
   const t = todayIso();
   const up = S.shoots.filter((s) => !s.demo && s.date && s.date >= t && s.status !== 'done').sort(sortByDate);
   const todays = up.filter((s) => s.date === t);
-  const nextS = up[0];
+  const nextS = up.find(s=>s.date>t);
   const firstShoot = !S.shoots.some(s => !s.demo);
   const callFor = s => (s.src === 'guest' && s.team.find(m => m.id === s.guest?.me)?.call) || s.call;
   const d = new Date();
@@ -816,27 +816,10 @@ function vProjects() {
 
 /* --- new shoot --- */
 function vNew() {
-  const draft = ui.newDraft || (ui.newDraft = { client: '', what: '', date: '', call: '' });
-  if (!canCreate()) return '<div class="screen"><div class="top">' + backBtn('#/today') + '<span class="kicker">' + T('Новая съёмка', 'New shoot') + '</span><span style="width:44px"></span></div><h1 class="pad4">' + T('Три пробных дня закончились', 'Your three-day trial has ended') + '</h1><div class="card glow-pink"><span>' + T('Твои съёмки, люди и доход остаются с тобой. Чтобы создать следующий проект, оформи подписку — ', 'Your shoots, contacts, and income stay available. To create the next project, subscribe — ') + money(SUB.price) + T(' ₽ в месяц.', ' ₽ a month.') + '</span><a class="btn" href="#/pro">' + T('Оформить подписку', 'Subscribe') + '</a></div><span class="small muted pad4">' + T('Свою съёмку вручную можно добавить в календаре бесплатно.', 'You can still log your own shoots in the calendar for free.') + '</span></div>' + nav('');
-  const n = ui.newKind;
-  let h = '<div class="screen has-cta"><div class="top">' + backBtn('#/today') + '<span class="kicker">' + T('Новая съёмка', 'New shoot') + '</span></div>';
-  if (!BETA_ACCESS && !isPro()) h += '<span class="badge warn" style="align-self:flex-start">' + esc(subStatusText()) + '</span>';
-  h += '<h1 class="pad4">' + T('Какой у тебя<br>проект?', 'What kind of<br>project?') + '</h1>' + tip('new');
-  Object.keys(KINDS).forEach((k) => {
-    const K = KINDS[k];
-    h += '<button class="card glow-' + K.glow + '" data-a="setUi" data-x="newKind|' + k + '" aria-pressed="' + (n === k) + '" style="text-align:left;border:2px solid ' + (n === k ? 'var(--ink)' : 'transparent') + '"><div class="row between"><h2>' + esc(L() === 'en' ? K.en : K.ru) + '</h2>' + (n === k ? '<span class="check on">✓</span>' : '') + '</div><span class="small">' + esc(K.sub[L() === 'en' ? 1 : 0]) + '</span></button>';
-  });
-  if (n === 'custom') {
-    const m = ui.newMods || (ui.newMods = { mood: true, team: true, timing: true, looks: true, budget: false, print: true });
-    h += '<div class="card tight">' + [['mood', T('Мудборд', 'Moodboard')], ['timing', T('Тайминг', 'Schedule')], ['team', T('Команда', 'Team')], ['looks', T('Образы', 'Looks')], ['budget', T('Смета', 'Budget')], ['print', T('Вызывной лист для печати', 'Print sheet')]].map(([k, l]) => sw(l, '', m[k], 'toggleNewMod', k)).join('') + '</div>';
-  }
-  if (n) {
-    if (!BETA_ACCESS && !S.creationTrialAt) h += '<p class="small pad4">' + T('С первого проекта начнутся 3 бесплатных дня. Затем для новых проектов понадобится подписка. Созданные проекты останутся доступны.', 'Your first project starts a three-day trial. Afterward, creating new projects requires a subscription. Existing projects stay available.') + '</p>';
-    h += field(T('Валюта проекта','Project currency'), currencySelect(draft.currency || S.profile.currency, 'data-b="ui.newDraft.currency"'));
-    h += '<div class="card"><div class="grid2">' + field(n === 'personal' ? T('Клиент', 'Client') : n === 'creative' ? T('Название', 'Title') : T('Бренд / клиент', 'Brand / client'), inp('ui.newDraft.client', draft.client, { ph: n === 'personal' ? T('Имя клиента', 'Client name') : n === 'creative' ? 'TFP' : T('Название бренда', 'Brand') })) + field(n === 'custom' ? T('Название проекта', 'Project name') : T('Название проекта', 'Project title'), inp('ui.newDraft.what', draft.what, { ph: n === 'custom' ? T('Например, показ коллекции', 'e.g. Runway show') : n === 'personal' ? T('например, портрет', 'e.g. portrait') : T('например, лукбук', 'e.g. lookbook') })) + '</div>' +
-      '<div class="grid2">' + field(T('Дата', 'Date'), inp('ui.newDraft.date', draft.date, { type: 'date' })) + field(T('Сбор', 'Call time'), inp('ui.newDraft.call', draft.call, { type: 'time' })) + '</div></div>';
-  }
-  h += '</div><div class="cta nonav"><button class="btn big" data-a="createShoot"' + (n ? '' : ' disabled') + '>' + (n ? T('Создать', 'Create') : T('Выбери формат', 'Pick a format')) + '</button></div>';
+  const d=ui.newDraft||(ui.newDraft={client:'',what:'',date:'',call:''});
+  const n=ui.newKind||'custom';
+  let h='<div class="screen has-cta"><div class="top">'+backBtn('#/today')+'</div><h1 class="pad4">'+T('Новый проект','New project')+'</h1><div class="card">'+field(T('Название проекта','Project name'),inp('ui.newDraft.what',d.what,{ph:T('Например, съёмка лукбука','e.g. Lookbook shoot')}))+field(T('Дата (необязательно)','Date (optional)'),inp('ui.newDraft.date',d.date,{type:'date'}))+'</div>';
+  h+='<details class="card"><summary>'+T('Дополнительные сведения','More details')+'</summary>'+field(T('Клиент / бренд','Client / brand'),inp('ui.newDraft.client',d.client))+field(T('Время сбора','Call time'),inp('ui.newDraft.call',d.call,{type:'time'}))+field(T('Формат проекта','Project type'),'<select class="inp" data-b="ui.newKind">'+Object.keys(KINDS).map(k=>'<option value="'+esc(k)+'"'+(n===k?' selected':'')+'>'+esc(L()==='en'?KINDS[k].en:KINDS[k].ru)+'</option>').join('')+'</select>')+field(T('Валюта проекта','Project currency'),currencySelect(d.currency||S.profile.currency,'data-b="ui.newDraft.currency"'))+'</details><span class="small muted pad4">'+T('Команду, смету и материалы можно добавить после создания.','Add your crew, budget and materials after creating the project.')+'</span></div><div class="cta nonav"><button class="btn big" data-a="createShoot">'+T('Создать проект','Create project')+'</button></div>';
   return h;
 }
 
@@ -883,8 +866,8 @@ function pMain(s) {
     hs.slice(0, 2).forEach((x) => { h += '<div class="hint"><span class="dot"></span><span class="grow">' + esc(x.text) + '</span>' + (x.act && x.act !== 'tab' ? '<button class="btn sm soft" data-a="' + x.act + '" data-x="' + esc(x.arg || '') + '" data-s="' + s.id + '">' + esc(x.label) + '</button>' : x.act === 'tab' && x.arg !== 'main' ? '<button class="btn sm soft" data-a="go" data-x="#/p/' + s.id + '/' + x.arg + '">' + esc(x.label) + '</button>' : '') + '</div>'; });
     if (hs.length > 2) h += '<span class="tiny muted pad4">' + T('Ещё ' + (hs.length - 2) + ' — появятся, когда закроешь эти', (hs.length - 2) + ' more after these') + '</span>';
   }
-  h += '<div class="card"><div class="grid2">' + field(s.kind === 'personal' ? T('Клиент', 'Client') : T('Бренд / клиент', 'Brand / client'), inp(b + '.client', s.client, { r: true })) + field(T('Что снимаем', 'What'), inp(b + '.what', s.what, { r: true })) + '</div>' +
-    field(T('Дата', 'Date'), inp(b + '.date', s.date, { type: 'date', r: true })) + calendarFields(s, false) + '<div class="grid2">' + field(T('Сбор', 'Call'), '<input class="inp mono" type="time" data-shoot-call="' + esc(s.id) + '" value="' + esc(s.call) + '">') + field(T('Конец', 'Wrap'), inp(b + '.end', s.end, { type: 'time', r: true })) + '</div>' +
+  h += '<div class="card"><div class="grid2">' + field(s.kind === 'personal' ? T('Клиент', 'Client') : T('Бренд / клиент', 'Brand / client'), inp(b + '.client', s.client, { r: true })) + field(T('Название проекта', 'Project name'), inp(b + '.what', s.what, { r: true })) + '</div>' +
+    field(T('Дата', 'Date'), inp(b + '.date', s.date, { type: 'date', r: true })) + calendarFields(s, false) + '<div class="grid2">' + field(T('Сбор', 'Call'), '<input class="inp mono" type="time" data-shoot-call="' + esc(s.id) + '" value="' + esc(s.call) + '">') + field(T('Окончание', 'End time'), inp(b + '.end', s.end, { type: 'time', r: true })) + '</div>' +
     field(T('Место', 'Venue'), inp(b + '.place', s.place, { ph: T('Студия, локация', 'Studio, location') })) + field(T('Адрес', 'Address'), inp(b + '.address', s.address, { ph: T('Улица, дом, как пройти', 'Street, how to get in'), r: true })) + '</div>';
   const linked=S.shoots.filter(e=>e.src==='own'&&e.projectId===s.id).sort(sortByDate);
   h += '<div class="card"><h3>'+T('Личные дела по проекту','Personal project tasks')+'</h3>'+linked.map(e=>'<button class="li" data-a="editIncome" data-x="'+esc(e.id)+'"><span class="grow">'+esc(titleOf(e))+'</span><span class="tiny">'+esc(fmtDate(e.date))+'</span></button>').join('')+'<button class="btn soft" data-a="projectTask" data-s="'+esc(s.id)+'">'+T('Добавить дело','Add task')+'</button></div>';
@@ -1767,11 +1750,11 @@ const A = {
   },
   createShoot: () => {
     if (!canCreate()) { location.hash = '#/pro'; return; }
-    const k = ui.newKind; if (!k) return;
+    const k = ui.newKind || 'custom';
     const draft = ui.newDraft;
     if (!draft.client.trim() && !draft.what.trim()) { toast(T('Укажи название проекта','Enter a project title')); return; }
     const s = newShoot(k, { currency: currencyCode(draft.currency || S.profile.currency), client: draft.client.trim(), what: draft.what.trim(), date: draft.date, call: normTime(draft.call) });
-    if (k === 'custom' && ui.newMods) s.modules = { ...ui.newMods };
+    s.modules = { team:true, timing:true, mood:true, looks:true, budget:true, print:true };
     startCreationTrial();
     S.shoots.push(s); save(); ui.newKind = null; ui.newMods = null; ui.newDraft = null; location.hash = '#/p/' + s.id;
   },
