@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.25 beta';
+const VERSION = '0.15.26 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -782,7 +782,7 @@ function vToday() {
         '</h2>' + (s.address ? '<span class="small">' + esc(s.address) + '</span>' : '') + '</a>';
       return;
     }
-    h += '<div class="card glow-lemon" style="padding:22px"><span class="kicker">' + T('Сегодня', 'Today') + ' · ' + T('сбор', 'call') + ' ' + esc(s.call) + '</span><h2>' + esc(titleOf(s)) + '</h2><span class="small">' + esc([s.place, s.address].filter(Boolean).join(', ')) + '</span><div class="row"><a class="btn grow" href="#/p/' + s.id + '/onset">' + T('На площадке', 'On-set mode') + '</a><a class="btn ghost" href="#/p/' + s.id + '/print">' + T('Вызывной лист', 'Call sheet') + '</a></div></div>';
+    h += '<div class="card glow-lemon" style="padding:22px"><span class="kicker">' + T('Сегодня', 'Today') + ' · ' + T('сбор', 'call') + ' ' + esc(s.call) + '</span><h2>' + esc(titleOf(s)) + '</h2><span class="small">' + esc([s.place, s.address].filter(Boolean).join(', ')) + '</span><div class="row"><a class="btn grow" href="#/p/' + s.id + '/onset">' + T('На площадке', 'On-set mode') + '</a><a class="btn ghost" href="#/p/' + s.id + '/print">' + T('Материалы для печати', 'Print materials') + '</a></div></div>';
   });
   if (nextS && nextS.date !== t) {
     const dd = parseIso(nextS.date);
@@ -887,6 +887,7 @@ function vProject(id, tab) {
 function pMain(s) {
   const b = 'shoot:' + s.id;
   let h = '';
+  h += '<div class="card"><h3>'+T('Материалы проекта','Project materials')+'</h3><div class="grid2">'+(s.modules.mood!==false?'<a class="btn soft" href="#/p/'+esc(s.id)+'/mood">'+T('Мудборд','Moodboard')+' · '+(s.mood||[]).length+'</a>':'')+(s.modules.budget?'<a class="btn soft" href="#/p/'+esc(s.id)+'/budget">'+T('Смета','Budget')+' · '+money(budgetTotals(s).total)+currencySuffix(s.currency)+'</a>':'')+(s.modules.print?'<a class="btn soft" href="#/p/'+esc(s.id)+'/print">'+T('Материалы для печати','Print materials')+'</a>':'')+(s.modules.looks?'<a class="btn soft" href="#/p/'+esc(s.id)+'/looks">'+T('Карточки образов','Look cards')+'</a>':'')+'</div></div>';
   const hs = hints(s);
   if (hs.length) {
     hs.slice(0, 2).forEach((x) => { h += '<div class="hint"><span class="dot"></span><span class="grow">' + esc(x.text) + '</span>' + (x.act && x.act !== 'tab' ? '<button class="btn sm soft" data-a="' + x.act + '" data-x="' + esc(x.arg || '') + '" data-s="' + s.id + '">' + esc(x.label) + '</button>' : x.act === 'tab' && x.arg !== 'main' ? '<button class="btn sm soft" data-a="go" data-x="#/p/' + s.id + '/' + x.arg + '">' + esc(x.label) + '</button>' : '') + '</div>'; });
@@ -1021,7 +1022,7 @@ function pBudget(s) {
         return '<button class="li" data-a="editLine" data-s="' + s.id + '" data-x="' + x.id + '" style="align-items:flex-start"><span class="grow col" style="gap:2px"><b style="font-weight:600">' + esc(x.label || T('Без названия', 'Untitled')) + (x.q ? ' <span class="badge warn">?</span>' : '') + '</b>' + (x.desc ? '<span class="tiny muted">' + esc(x.desc) + '</span>' : '') + '<span class="tiny muted">' + (num(x.rate) ? esc((String(x.qty ?? '').trim() === '' ? 1 : num(x.qty)) + ' × ' + money(num(x.rate)) + (currencySuffix(s.currency) + ' / ') + unitName(x.unit)) + ' · ' : '') + esc(payName(x.pay || 'money')) + (br && m ? ' + ' + money(br) + (currencySuffix(s.currency) + '') : '') + '</span></span><span class="mono small" style="white-space:nowrap;padding-top:2px">' + right + '</span></button>'; }).join('') + '</div>';
   });
   h += '<div class="seg">' + SECTIONS.map(([k]) => '<button class="chip sm" data-a="addLine" data-s="' + s.id + '" data-x="' + k + '">+ ' + esc(secName(k)) + '</button>').join('') + '</div>';
-  h += '<div class="grid2"><button class="btn soft" data-a="syncTeam" data-s="' + s.id + '">' + T('Перенести ставки из команды', 'Pull in the team') + '</button><button class="btn soft" data-a="shareBudget" data-s="' + s.id + '">' + T('Заказчику', 'To client') + '</button></div><button class="btn ghost" data-a="budgetCsv" data-s="' + s.id + '">' + T('Таблица CSV — открыть в Excel', 'CSV for Excel') + '</button>';
+  h += '<div class="grid2"><button class="btn soft" data-a="syncTeam" data-s="' + s.id + '">' + T('Перенести ставки из команды', 'Pull in the team') + '</button><button class="btn soft" data-a="shareBudget" data-s="' + s.id + '">' + T('Отправить смету', 'Share budget') + '</button></div><button class="btn ghost" data-a="budgetCsv" data-s="' + s.id + '">' + T('Таблица CSV — открыть в Excel', 'CSV for Excel') + '</button>';
   h += '<div class="card">' + field(T('Условия и комментарии', 'Terms and notes'), '<textarea class="inp" data-b="shoot:' + s.id + '.budget.note" placeholder="' + T('Например: предоплата 50%, остаток в день съёмки, переработка — по часам', '50% upfront, balance on the day.') + '">' + esc(s.budget.note) + '</textarea>') + '</div>';
   return h;
 }
@@ -1040,7 +1041,7 @@ function printHtml(s) {
 function vPrint(id) {
   const s = getShoot(id); if (!s) return vNotFound();
   return '<div class="screen" style="padding-bottom:0"><div class="top">' + backBtn('#/p/' + s.id) + '<span class="kicker">' + T('Вызывной лист', 'Call sheet') + '</span><span style="width:44px"></span></div><span class="small muted pad4">' + T('Тайминг, команда и образы на А4. Смета и ставки сюда не попадают.', 'Printable schedule, crew, and looks. Rates and budget stay private.') + '</span>' +
-    '<div class="grid2" style="margin-top:10px">' + (s.looks.length ? '<button class="btn soft" data-a="lookSheet" data-s="' + s.id + '">' + T('Карточки образов', 'Look cards') + '</button>' : '') + ((s.mood || []).some((x) => x.kind === 'img') ? '<button class="btn soft" data-a="moodSheet" data-s="' + s.id + '">' + T('Мудборд для отправки', 'Moodboard image') + '</button>' : '') + '</div></div>' + printHtml(s) +
+    '<div class="grid2" style="margin-top:10px">' + (s.looks.length ? '<button class="btn soft" data-a="lookSheet" data-s="' + s.id + '">' + T('Карточки образов', 'Look cards') + '</button>' : '') + ((s.mood || []).some((x) => x.kind === 'img') ? '<button class="btn soft" data-a="moodSheet" data-s="' + s.id + '">' + T('Мудборд · изображение', 'Moodboard · image') + '</button>' : '') + '</div></div>' + printHtml(s) +
     '<div class="cta nonav"><button class="btn big grow" data-a="print">' + T('Печать или сохранение в PDF', 'Print or save PDF') + '</button><button class="btn ghost" style="min-height:60px;border-radius:26px" data-a="shareTeam" data-s="' + s.id + '">' + T('Текстом', 'As text') + '</button></div>';
 }
 
@@ -1094,7 +1095,7 @@ function vWrap(id) {
     '<div class="chips">' + ['money', 'barter', 'mix', 'tfp'].map((k) => '<button class="chip sm" data-a="myPay" data-s="' + s.id + '" data-x="' + k + '" aria-pressed="' + ((s.my.pay || 'money') === k) + '">' + esc(payName(k)) + '</button>').join('') + '</div>' +
     (['barter', 'cert', 'mix'].includes(s.my.pay) ? field(T('Сумма бартера или сертификата', 'Barter / voucher value') + currencySuffix(s.currency), inp(b + '.barter', s.my.barter || '', { mono: true, num: true })) : '') +
     '<div class="row between"><span>' + T('Смен', 'Shifts') + '</span><span class="row"><button class="iconbtn" data-a="myShifts" data-s="' + s.id + '" data-x="-1" aria-label="−">−</button><span class="mono" style="min-width:24px;text-align:center">' + s.my.shifts + '</span><button class="iconbtn" data-a="myShifts" data-s="' + s.id + '" data-x="1" aria-label="+">+</button></span></div>' +
-    '<div class="row wrap"><button class="chip sm" aria-pressed="' + !!s.my.paid + '" data-a="myFlag" data-s="' + s.id + '" data-x="paid">' + (s.my.paid ? T('✓ Деньги пришли', '✓ I got paid') : T('Жду гонорар', 'Awaiting payment')) + '</button></div>' +
+    '<div class="row wrap"><button class="chip sm" aria-pressed="' + !!s.my.paid + '" data-a="myFlag" data-s="' + s.id + '" data-x="paid">' + (s.my.paid ? T('Оплачено', 'Paid') : T('Не оплачено · отметить оплату', 'Unpaid · mark as paid')) + '</button></div>' +
     '<span class="tiny muted">' + T('Эта сумма видна только тебе в разделе «Мои гонорары».', 'Goes to “My shoots & income”. Only you see it.') + '</span></div>';
   if (s.deliver || s.retouch) h += '<div class="card glow-sky"><h3>' + T('Сдача', 'Delivery') + '</h3><span class="small">' + esc([s.retouch, s.deliver].filter(Boolean).join(' · ')) + '</span></div>';
   h += '</div><div class="cta nonav">' + (s.status === 'done' ? '<button class="btn big ghost" data-a="reopen" data-s="' + s.id + '">' + T('Вернуть в работу', 'Reopen') + '</button>' : '<button class="btn big" data-a="finishShoot" data-s="' + s.id + '">' + T('Отметить сдачу материалов', 'Mark as delivered') + '</button>') + '</div>';
@@ -1531,7 +1532,7 @@ function vSheet() {
       '<div class="chips">' + ['money', 'barter', 'mix', 'tfp'].map((k) => '<button class="chip sm" data-a="sheetPay" data-x="' + k + '" aria-pressed="' + ((s.my.pay || 'money') === k) + '">' + esc(payName(k)) + '</button>').join('') + '</div>' +
       (['barter', 'cert', 'mix'].includes(s.my.pay) ? field(T('Сумма бартера или сертификата', 'Barter / voucher value') + currencySuffix(s.currency), '<input class="inp mono" inputmode="numeric" id="oBarter" value="' + esc(s.my.barter || '') + '">') : '') +
       '<div class="row between"><span>' + T('Смен', 'Shifts') + '</span><span class="row"><button class="iconbtn" data-a="sheetShift" data-x="-1">−</button><span class="mono" id="oShifts" style="min-width:24px;text-align:center">' + s.my.shifts + '</span><button class="iconbtn" data-a="sheetShift" data-x="1">+</button></span></div>' +
-      '<div class="row wrap"><button class="chip sm" data-a="sheetFlag" data-x="paid" aria-pressed="' + !!s.my.paid + '">' + (s.my.paid ? T('✓ Деньги пришли', '✓ Paid') : T('Жду гонорар', 'Awaiting')) + '</button></div>' +
+      '<div class="col" id="ownPaymentStatus"'+(num(s.my.fee)>0 && ['money','mix'].includes(s.my.pay||'money')?'':' hidden')+'><span class="small">'+T('Статус оплаты','Payment status')+'</span><div class="chips">'+chip(T('Не оплачено','Unpaid'),!s.my.paid,'sheetPaid','0')+chip(T('Оплачено','Paid'),!!s.my.paid,'sheetPaid','1')+'</div></div>' +
       (own ? '</div></details>' : '') + '<input class="inp" id="oNote" value="' + esc(s.my.note) + '" placeholder="' + T('Заметка к делу', 'Entry notes') + '">' +
       '<button class="btn big" data-a="saveOwn">' + T('Сохранить', 'Save') + '</button>' + (!sh.isNew && own ? '<button class="btn danger" data-a="deleteOwn">' + T('Удалить', 'Delete') + '</button>' : '') + (!own ? '<a class="btn ghost" href="#/p/' + s.id + '">' + T('Открыть проект', 'Open project') + '</a>' : '');
   }
@@ -1969,6 +1970,7 @@ const A = {
   editIncome: (el) => { const s = getShoot(el.dataset.x); ui.sheet = { type: s.src === 'own' ? 'own' : 'income', data: JSON.parse(JSON.stringify(s)), isNew: false }; render(); },
   sheetShift: (el) => { const d = ui.sheet.data; d.my.shifts = Math.max(1, (Number(d.my.shifts) || 1) + Number(el.dataset.x)); $('#oShifts').textContent = d.my.shifts; },
   sheetPay: (el) => { keepOwnInputs(); ui.sheet.data.my.pay = el.dataset.x; render(); },
+  sheetPaid: (el) => { keepOwnInputs(); ui.sheet.data.my.paid = el.dataset.x === '1'; render(); },
   sheetFlag: (el) => { const d = ui.sheet.data; keepOwnInputs(); d.my[el.dataset.x] = !d.my[el.dataset.x]; render(); },
   saveOwn: () => {
     keepOwnInputs(); const d = ui.sheet.data;
@@ -2060,7 +2062,7 @@ function pMood(s) {
   if (links.length) h += '<div class="card tight">' + links.map((x) => '<div class="li"><a class="grow" href="' + esc(/^https?:/i.test(x.url) ? x.url : 'https://' + x.url) + '" target="_blank" rel="noopener" style="word-break:break-all">' + esc(x.url) + '</a><button class="textbtn" data-a="delMood" data-s="' + s.id + '" data-x="' + x.id + '" aria-label="' + T('Удалить', 'Delete') + '">' + I.x.replace('<svg', '<svg width="16" height="16"') + '</button></div>').join('') + '</div>';
   h += '<div class="grid2"><button class="btn soft" data-a="pickMood" data-s="' + s.id + '">' + T('+ Фото', '+ Photos') + '</button><button class="btn soft" data-a="addMoodLink" data-s="' + s.id + '">' + T('+ Ссылка', '+ Link') + '</button></div>';
   h += '<div class="card">' + field(T('Описание мудборда', 'Moodboard description'), '<textarea class="inp" rows="3" data-b="shoot:' + s.id + '.moodText" placeholder="' + T('Опиши идею, настроение, свет и цвета. Этот текст будет на листе рядом с фото.', 'Idea, mood, light, colours — goes on the sheet with the images') + '">' + esc(s.moodText || '') + '</textarea>') + '</div>';
-  if (pics.length) h += '<button class="btn" data-a="moodSheet" data-s="' + s.id + '">' + T('Собрать мудборд для отправки', 'Moodboard as one image') + '</button>';
+  if (pics.length) h += '<button class="btn" data-a="moodSheet" data-s="' + s.id + '">' + T('Скачать мудборд для печати и отправки', 'Export moodboard for print or sharing') + '</button>';
   return h;
 }
 let mediaTarget = null;
@@ -2432,6 +2434,7 @@ document.addEventListener('click', (ev) => {
 });
 document.addEventListener('input', (ev) => {
   const el = ev.target; const b = el.dataset.b;
+  if(el.id==='oFee' && ui.sheet?.data){const p=$('#ownPaymentStatus');if(p)p.hidden=!(num(el.value)>0 && ['money','mix'].includes(ui.sheet.data.my.pay||'money'));}
   if(el.dataset.currencySearch){const q=el.value.trim().toLowerCase(),sel=el.nextElementSibling; if(!sel._allCurrencies)sel._allCurrencies=Array.from(sel.options).map(o=>({value:o.value,label:o.textContent}));const current=sel.value;sel.replaceChildren(...sel._allCurrencies.filter(o=>o.value===current||o.label.toLowerCase().includes(q)).map(o=>new Option(o.label,o.value,false,o.value===current)));return;}
   if (el.dataset.ph) { syncPhone(el, false); return; }
   if (el.classList && el.classList.contains('tlw')) growTa(el);
