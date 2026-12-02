@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.15 beta';
+const VERSION = '0.15.16 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -40,13 +40,13 @@ function fresh() {
   return {
     v: 1,
     lang: (navigator.language || 'ru').toLowerCase().startsWith('ru') ? 'ru' : 'en',
-    profile: { name: '', phone: '', city: '', insta: '', roles: [], ownRole: '', ownSkill: '', skills: [], exp: '', rate: '', unit: 'смена', contact: 'Telegram', food: [], foodOther: '', tg: '', onboarded: false },
+    profile: { name: '', phone: '', city: '', workLocations: '', workLanguages: '', travel: '', remote: '', portfolio: '', email: '', insta: '', roles: [], ownRole: '', ownSkill: '', skills: [], exp: '', rate: '', unit: 'смена', contact: 'Telegram', food: [], foodOther: '', tg: '', onboarded: false },
     people: [],
     shoots: []
   };
 }
 function load() {
-  try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.v === 1) return Object.assign(fresh(), x); } catch (e) { /* ignore */ }
+  try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.v === 1) return { ...fresh(), ...x, profile: { ...fresh().profile, ...x.profile } }; } catch (e) { /* ignore */ }
   return fresh();
 }
 let saveTimer;
@@ -684,7 +684,8 @@ function vWelcome() {
   if (o.step === 1) {
     h += '<div class="chips">' + chip('Русский', S.lang === 'ru', 'lang', 'ru', 'sm') + chip('English', S.lang === 'en', 'lang', 'en', 'sm') + '</div>';
     h += '<h1>' + T('Давай<br>знакомиться', 'Nice to<br>meet you') + '</h1><p class="muted" style="margin:0">' + T('Заполнишь один раз — дальше всё подставится само', 'Fill this in once — the rest fills itself in') + '</p>';
-    h += '<div class="grid2">' + field(T('Имя', 'Name'), inp('profile.name', p.name, { ph: T('Как к тебе обращаться', 'Your name') })) + field(T('Город', 'City'), inp('profile.city', p.city, { ph: T('Твой город', 'City') })) + '</div>';
+    h += '<div class="grid2">' + field(T('Имя', 'Name'), inp('profile.name', p.name, { ph: T('Как к тебе обращаться', 'Your name') })) + field(T('Основная локация', 'Based in'), inp('profile.city', p.city, { ph: T('Город, страна', 'City, country') })) + '</div>';
+    h += '<div class="card"><h3>' + T('География работы', 'Work locations') + '</h3>' + field(T('Рабочие локации', 'Working in'), inp('profile.workLocations', p.workLocations || '', { ph: T('Города и страны через запятую', 'Cities and countries, separated by commas') })) + field(T('Рабочие языки', 'Working languages'), inp('profile.workLanguages', p.workLanguages || '', { ph: T('Например, русский, английский', 'e.g. English, French') })) + '<span class="small">' + T('Готовность к поездкам', 'Available to travel') + '</span><div class="chips">' + [['local', T('Локально', 'Locally')], ['country', T('По стране', 'Domestic')], ['world', T('По всему миру', 'Worldwide')], ['discuss', T('По договорённости', 'By arrangement')]].map(([k,l]) => chip(l, p.travel === k, 'setProfile', 'travel|' + k)).join('') + '</div><span class="small">' + T('Удалённая работа', 'Remote work') + '</span><div class="chips">' + [['yes', T('Да', 'Yes')], ['no', T('Нет', 'No')], ['', T('Не указано', 'Not specified')]].map(([k,l]) => chip(l, (p.remote || '') === k, 'setProfile', 'remote|' + k)).join('') + '</div></div>';
     h += field(T('Номер телефона · необязательно', 'Phone number · optional'), phoneInp({ b: 'profile.phone' }, p.phone)) + '<span class="tiny muted pad4" style="margin-top:-10px">' + T('Необязательно. Ты решаешь, добавлять ли номер в приглашение.', 'Optional. You choose whether to include your number in an invite.') + '</span>' +
       field(T('Ник в Telegram · необязательно', 'Telegram username · optional'), '<input class="inp" data-b="profile.tg" data-tg="1" autocapitalize="off" autocorrect="off" value="' + esc(p.tg || '') + '" placeholder="@nick">');
     h += '<h2 style="margin-top:6px">' + T('Кто ты на съёмке?', 'What do you do on set?') + '</h2><span class="small muted pad4">' + T('Можно несколько', 'Pick as many as you like') + '</span>';
@@ -715,7 +716,7 @@ function vWelcome() {
     h += '<h1>' + T('Ставка<br>и связь', 'Rate &amp;<br>contact') + '</h1><p class="muted" style="margin:0">' + T('Ставку видишь только ты. Подставим её, когда тебя зовут', 'Only you see your rate') + '</p>';
     h += '<div class="card glow-lemon"><label class="f">' + T('Ставка от, ₽', 'Rate from') + inp('profile.rate', p.rate, { mono: true, num: true, ph: '10 000' }) + '</label><div class="chips">' + [['смена', T('за смену', 'per day')], ['час', T('за час', 'per hour')], ['проект', T('за проект', 'per project')]].map((u) => chip(u[1], p.unit === u[0], 'setProfile', 'unit|' + u[0], 'sm')).join('') + '</div></div>';
     h += '<h3 class="pad4">' + T('Как с тобой связаться', 'Preferred contact') + '</h3><div class="chips">' + ['Telegram', 'WhatsApp', T('Звонок', 'Call')].map((x) => chip(x, p.contact === x, 'setProfile', 'contact|' + x)).join('') + '</div>';
-    h += field('Instagram', inp('profile.insta', p.insta, { ph: '@nick' }));
+    h += field('Instagram', inp('profile.insta', p.insta, { ph: '@nick' })) + field(T('Портфолио', 'Portfolio'), inp('profile.portfolio', p.portfolio || '', { ph: 'https://' })) + field('Email', inp('profile.email', p.email || '', { type: 'email' }));
   }
   if (o.step === 4) {
     h += '<h1>' + T('На<br>площадке', 'On<br>set') + '</h1><p class="muted" style="margin:0">' + T('Мелочи, из-за которых день проходит спокойно', 'Small things that keep the day calm') + '</p>';
@@ -731,6 +732,7 @@ function vWelcome() {
   if (done) h += '<button class="btn big" data-a="finishOnb">' + T('В приложение', 'Open SET') + '</button>';
   else {
     if (idx > 0) h += '<button class="iconbtn" style="width:60px;height:60px;border-radius:30px" data-a="onbBack" aria-label="' + T('Назад', 'Back') + '">' + I.back + '</button>';
+    h += '<button class="btn ghost" data-a="finishOnb">' + T('Заполнить позже', 'Finish later') + '</button>';
     h += '<button class="btn big grow" data-a="onbNext">' + (o.step === 4 ? T('Готово', 'Done') : T('Дальше', 'Next')) + '</button>';
   }
   h += '</div>';
@@ -1725,12 +1727,15 @@ const A = {
   },
   tourNext: () => { ui.tourPage = Math.min(2, (ui.tourPage || 0) + 1); render(); },
   tourBack: () => { ui.tourPage = Math.max(0, (ui.tourPage || 0) - 1); render(); },
-  tourDemo: () => { A.endTour(); A.demo(); },
+  tourDemo: () => { S.profile.tourSeen = true; ui.replayTour = false; ui.tourPage = 0; save(); A.demo(); },
   replayTour: () => { ui.replayTour = true; ui.tourPage = 0; render(); },
   pickTour: el => { ui.tourPage = Number(el.dataset.x); render(); },
   endTour: () => {
+    const first = !S.profile.tourSeen && !ui.replayTour;
     S.profile.tourSeen = true;
-    ui.replayTour = false; ui.tourPage = 0; save(); render();
+    ui.replayTour = false; ui.tourPage = 0; save();
+    if (first && !S.profile.onboarded) { ui.onb = { step: 1 }; location.hash = '#/welcome'; }
+    render();
   },
   go: (el) => { location.hash = el.dataset.x; },
   selectProjectTab: (el, ev) => {
@@ -1759,7 +1764,7 @@ const A = {
     o.step = clientOnly && o.step === 1 ? 4 : o.step + 1; window.scrollTo(0, 0); render();
   },
   onbBack: () => { const p = S.profile; const o = ui.onb; const clientOnly = p.roles.length > 0 && !p.ownRole && p.roles.every((r) => CLIENT_ROLES.includes(r)); o.step = clientOnly && o.step === 4 ? 1 : Math.max(1, o.step - 1); window.scrollTo(0, 0); render(); },
-  finishOnb: () => { S.profile.onboarded = true; ui.onb = null; const pj = S.pendingJoin; delete S.pendingJoin; save(); if (pj) { joinFrom(pj); return; } location.hash = backHref('#/today'); render(); },
+  finishOnb: () => { S.profile.onboarded = !!(S.profile.name.trim() && (S.profile.roles.length || S.profile.ownRole.trim())); S.profile.tourSeen = true; ui.onb = null; const pj = S.pendingJoin; delete S.pendingJoin; save(); if (pj) { joinFrom(pj); return; } location.hash = backHref('#/today'); render(); },
   editProfile: () => { ui.onb = { step: 1 }; location.hash = '#/welcome'; },
   demo: () => {
     const sample = S.shoots.find(s => s.demo && s.kind === 'brand') || loadDemo();
