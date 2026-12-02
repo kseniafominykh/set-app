@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.30 beta';
+const VERSION = '0.15.31 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -9,7 +9,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
 const num = (v) => { const raw = String(v ?? '').trim().replace(/[\s\u00a0\u202f]/g, '').replace(',', '.'); const n = /^\d+(?:\.\d+)?$/.test(raw) ? Number(raw) : 0; return Number.isFinite(n) ? n : 0; };
-const money = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const money = n => new Intl.NumberFormat('en-US',{maximumFractionDigits:4}).format(Number(n)||0).replace(/,/g,'\u00a0');
+const amountInput = v => String(v??'').trim().replace(/\s/g,'').replace(',','.');
 const pad = (n) => String(n).padStart(2, '0');
 const isoOf = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const todayIso = () => isoOf(new Date());
@@ -49,14 +50,16 @@ function fresh() {
     shoots: []
   };
 }
+let storageReadFailed = false;
 function load() {
-  try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.v === 1) return { ...fresh(), ...x, profile: { ...fresh().profile, ...x.profile } }; } catch (e) { /* ignore */ }
-  return fresh();
+  try { const raw=localStorage.getItem(KEY); if(raw===null) return fresh(); const x=JSON.parse(raw); if(x && x.v===1 && Array.isArray(x.shoots) && Array.isArray(x.people)) return {...fresh(),...x,profile:{...fresh().profile,...x.profile}}; } catch(e) {}
+  storageReadFailed=true; return fresh();
 }
 let saveTimer;
 function flushSave() {
   clearTimeout(saveTimer);
   saveTimer = null;
+  if(storageReadFailed) return;
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
   catch (e) { toast(T('Не удалось сохранить данные на устройстве. Проверь доступ к хранилищу и свободное место.', 'Could not save on this device. Check storage access and available space.')); }
 }
@@ -230,7 +233,7 @@ const lineRefund = (x) => (x.pay === 'refund' ? (String(x.qty ?? '').trim() === 
 function budgetTotals(s) {
   const ls = s.budget.lines;
   const money = ls.reduce((a, x) => a + lineMoney(x), 0);
-  const reserve = Math.round(money * num(s.budget.reserve) / 100);
+  const reserve = Math.round(money * num(s.budget.reserve)) / 100;
   return { money, reserve, total: money + reserve, barter: ls.reduce((a, x) => a + lineBarter(x), 0), refund: ls.reduce((a, x) => a + lineRefund(x), 0), q: ls.filter((x) => x.q).length };
 }
 const myMoney = (s) => (['money', 'mix', undefined, ''].includes(s.my.pay) ? num(s.my.fee) : 0);
@@ -995,7 +998,7 @@ function pBudget(s) {
         return '<button class="li" data-a="editLine" data-s="' + s.id + '" data-x="' + x.id + '" style="align-items:flex-start"><span class="grow col" style="gap:2px"><b style="font-weight:600">' + esc(x.label || T('Без названия', 'Untitled')) + (x.q ? ' <span class="badge warn">?</span>' : '') + '</b>' + (x.desc ? '<span class="tiny muted">' + esc(x.desc) + '</span>' : '') + '<span class="tiny muted">' + (num(x.rate) ? esc((String(x.qty ?? '').trim() === '' ? 1 : num(x.qty)) + ' × ' + money(num(x.rate)) + (currencySuffix(s.currency) + ' / ') + unitName(x.unit)) + ' · ' : '') + esc(payName(x.pay || 'money')) + (br && m ? ' + ' + money(br) + (currencySuffix(s.currency) + '') : '') + '</span></span><span class="mono small" style="white-space:nowrap;padding-top:2px">' + right + '</span></button>'; }).join('') + '</div>';
   });
   h += '<div class="seg">' + SECTIONS.map(([k]) => '<button class="chip sm" data-a="addLine" data-s="' + s.id + '" data-x="' + k + '">+ ' + esc(secName(k)) + '</button>').join('') + '</div>';
-  h += '<div class="grid2"><button class="btn soft" data-a="syncTeam" data-s="' + s.id + '">' + T('Перенести ставки из команды', 'Pull in the team') + '</button><button class="btn soft" data-a="shareBudget" data-s="' + s.id + '">' + T('Отправить смету', 'Share budget') + '</button></div><button class="btn ghost" data-a="budgetCsv" data-s="' + s.id + '">' + T('Таблица CSV — открыть в Excel', 'CSV for Excel') + '</button>';
+  h += '<div class="grid2"><button class="btn soft" data-a="syncTeam" data-s="' + s.id + '">' + T('Перенести ставки из команды', 'Pull in the team') + '</button><button class="btn soft" data-a="shareBudget" data-s="' + s.id + '">' + T('Отправить смету', 'Share budget') + '</button></div><button class="btn ghost" data-a="budgetCsv" data-s="' + s.id + '">' + T('Таблица CSV — открыть в Excel', 'CSV for Excel') + '</button><button class="btn soft" data-a="budgetPrint" data-s="'+esc(s.id)+'">'+T('Смета для печати / PDF','Print budget / PDF')+'</button>';
   h += '<div class="card">' + field(T('Условия и комментарии', 'Terms and notes'), '<textarea class="inp" data-b="shoot:' + s.id + '.budget.note" placeholder="' + T('Например: предоплата 50%, остаток в день съёмки, переработка — по часам', '50% upfront, balance on the day.') + '">' + esc(s.budget.note) + '</textarea>') + '</div>';
   return h;
 }
@@ -1010,6 +1013,11 @@ function printHtml(s) {
   if (s.notes) h += '<p style="margin-top:14px;white-space:pre-line"><b>' + T('Заметки', 'Notes') + ':</b> ' + esc(s.notes) + '</p>';
   h += '<div class="foot">' + T('Собрано в SET · смета и ставки на этот лист не попадают', 'Made with SET · budget and rates are never printed') + '</div></div>';
   return h;
+}
+function vBudgetPrint(id){
+ const s=getShoot(id);if(!s||s.src!=='set')return vNotFound();
+ const t=budgetTotals(s), fmt=n=>esc(money(n)+currencySuffix(s.currency));
+ return '<div class="screen"><div class="top">'+backBtn('#/p/'+id+'/budget')+'<button class="btn" data-a="print">'+T('Печать / PDF','Print / PDF')+'</button></div><p>'+T('Проверь данные перед отправкой заказчику.','Review before sharing with your client.')+'</p></div><article class="printarea budget-print"><h1>'+T('Смета','Estimate')+'</h1><h2>'+esc(titleOf(s))+'</h2><p>'+esc(s.date||'')+' · '+esc(currencyCode(s.currency))+'</p><table><thead><tr><th>'+T('Статья','Item')+'</th><th>'+T('Количество','Qty')+'</th><th>'+T('Сумма','Amount')+'</th></tr></thead><tbody>'+s.budget.lines.map(x=>'<tr><td>'+esc(x.label)+'<br>'+esc(x.desc||'')+' · '+esc(payName(x.pay||'money'))+(x.q?' · ?':'')+'</td><td>'+esc(x.qty||'1')+'</td><td>'+fmt(lineMoney(x))+(lineBarter(x)?'<br>'+T('Бартер: ','Barter: ')+fmt(lineBarter(x)):'')+(lineRefund(x)?'<br>'+T('Возврат: ','Refundable: ')+fmt(lineRefund(x)):'')+'</td></tr>').join('')+'</tbody></table><p>'+T('Расходы','Subtotal')+' · '+fmt(t.money)+'</p><p>'+T('Резерв','Contingency')+' · '+fmt(t.reserve)+'</p><h2>'+T('Итого','Total')+' · '+fmt(t.total)+'</h2><p>'+esc(s.budget.note||'')+'</p></article>';
 }
 function vPrint(id) {
   const s = getShoot(id); if (!s) return vNotFound();
@@ -1911,6 +1919,7 @@ const A = {
     toast(review ? T('Проверь единицы в смете. Строк с разными единицами · ', 'Check budget units. Lines with different units · ') + review
       : T('Команда в смете', 'Team synced') + (n ? ' +' + n : ''));
   },
+  budgetPrint: el => {location.hash='#/p/'+el.dataset.s+'/budget-print';},
   budgetCsv: (el) => {
     const s = getShoot(el.dataset.s); const t = budgetTotals(s);
     const rows = [[T('Раздел', 'Section'), T('Статья', 'Item'), T('Что входит', 'Included'), T('Кол-во', 'Qty'), T('Ед.', 'Unit'), T('Ставка', 'Rate'), T('Деньгами', 'Money'), T('Бартер / сертификат', 'Barter / voucher'), T('Оплата', 'Payment'), T('Под вопросом', 'Open')]];
@@ -1979,8 +1988,8 @@ const A = {
 };
 function closeSheet() { if (ui.sheet && ui.sheet.urls) ui.sheet.urls.forEach((u) => URL.revokeObjectURL(u)); ui.sheet = null; if (location.hash.startsWith('#/own')) location.hash = '#/calendar'; else render(); }
 function pickFiles(multi) { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (multi) i.multiple = true; i.style.display = 'none'; document.body.appendChild(i); i.addEventListener('change', () => { onMediaFiles([...i.files]); i.remove(); }); i.click(); }
-function keepMemberInputs() { const d = ui.sheet.data; const g = (i) => $('#' + i); if (g('mName')) d.name = g('mName').value.trim(); if (g('mRole')) d.role = g('mRole').value; if (g('mCall')) d.call = normTime(g('mCall').value); if (g('mRate')) d.rate = g('mRate').value.replace(/[^\d]/g, ''); if (g('mUnit')) d.unit = g('mUnit').value; if (g('mBarter')) d.barter = g('mBarter').value.replace(/[^\d]/g, ''); if (g('mNote')) d.note = g('mNote').value; if (g('mPhone')) ui.sheet.phone = fmtPhone(g('mPhone').value); if (g('mTg')) ui.sheet.tg = tgNick(g('mTg').value); if (g('mInsta')) ui.sheet.insta = g('mInsta').value; }
-function keepLineInputs() { const d = ui.sheet.data; const g = (i) => $('#' + i); if (g('lSec')) d.sec = g('lSec').value; if (g('lLabel')) d.label = g('lLabel').value; if (g('lDesc')) d.desc = g('lDesc').value; if (g('lQty')) d.qty = g('lQty').value.replace(',', '.'); if (g('lUnit')) d.unit = g('lUnit').value; if (g('lRate')) d.rate = g('lRate').value.replace(/[^\d]/g, ''); if (g('lBarter')) d.barter = g('lBarter').value.replace(/[^\d]/g, ''); }
+function keepMemberInputs() { const d = ui.sheet.data; const g = (i) => $('#' + i); if (g('mName')) d.name = g('mName').value.trim(); if (g('mRole')) d.role = g('mRole').value; if (g('mCall')) d.call = normTime(g('mCall').value); if (g('mRate')) d.rate = amountInput(g('mRate').value); if (g('mUnit')) d.unit = g('mUnit').value; if (g('mBarter')) d.barter = amountInput(g('mBarter').value); if (g('mNote')) d.note = g('mNote').value; if (g('mPhone')) ui.sheet.phone = fmtPhone(g('mPhone').value); if (g('mTg')) ui.sheet.tg = tgNick(g('mTg').value); if (g('mInsta')) ui.sheet.insta = g('mInsta').value; }
+function keepLineInputs() { const d = ui.sheet.data; const g = (i) => $('#' + i); if (g('lSec')) d.sec = g('lSec').value; if (g('lLabel')) d.label = g('lLabel').value; if (g('lDesc')) d.desc = g('lDesc').value; if (g('lQty')) d.qty = g('lQty').value.replace(',', '.'); if (g('lUnit')) d.unit = g('lUnit').value; if (g('lRate')) d.rate = amountInput(g('lRate').value); if (g('lBarter')) d.barter = amountInput(g('lBarter').value); }
 function keepSheetInputs(ids) { const d = ui.sheet.data; const map = { pName: 'name', pPhone: 'phone', pTg: 'tg', pInsta: 'insta', pNote: 'note' }; ids.forEach((i) => { const e = $('#' + i); if (e) d[map[i]] = e.value; }); }
 function keepOwnInputs() {
   const d = ui.sheet.data; const g = (i) => $('#' + i);
@@ -1994,9 +2003,9 @@ function keepOwnInputs() {
   if (g('oCall')) d.call = normTime(g('oCall').value);
   if (g('oEnd')) d.end = normTime(g('oEnd').value);
   if (g('oRole')) d.my.role = g('oRole').value;
-  if (g('oFee')) d.my.fee = g('oFee').value.replace(/[^\d]/g, '');
+  if (g('oFee')) d.my.fee = amountInput(g('oFee').value);
   if (g('oNote')) d.my.note = g('oNote').value;
-  if (g('oBarter')) d.my.barter = g('oBarter').value.replace(/[^\d]/g, '');
+  if (g('oBarter')) d.my.barter = amountInput(g('oBarter').value);
 }
 function download(name, text, type) {
   const blob = new Blob([text], { type }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
@@ -2287,6 +2296,7 @@ function route() {
 }
 let lastHash = '';
 function render() {
+  if(storageReadFailed){ $('#app').innerHTML='<div class="screen"><div class="card"><h1>SET</h1><p>'+T('Не удалось прочитать сохранённые данные. SET не будет их перезаписывать. Не очищай данные браузера. Попробуй снова открыть приложение или обратись в поддержку.','Saved data could not be read. SET will not overwrite it. Do not clear browser data. Reopen the app or contact support.')+'</p><a class="btn" href="https://t.me/fominykhhhh">'+T('Поддержка','Support')+'</a></div></div>';return;}
   clearTimeout(window._rt);
   const linkedShoot = /^#\/p\/([^/]+)/.exec(location.hash);
   const invited = location.hash.startsWith('#/join/') || (linkedShoot && getShoot(linkedShoot[1])?.src === 'guest');
@@ -2318,6 +2328,7 @@ function render() {
   else if (a === 'join') { joinFrom(parts.slice(1).join('/')); return; }
   else if (a === 'activate') { const code = decodeURIComponent(parts.slice(1).join('/')); location.replace('#/pro'); doActivate(code); return; }
   else if (a === 'own') { const s = getShoot(b); if (!s || s.src !== 'own') html = vNotFound(); else { if (!ui.sheet) ui.sheet = { type: 'own', data: JSON.parse(JSON.stringify(s)), isNew: false }; html = vCalendar(); } }
+  else if (a === 'p' && c === 'budget-print') html = vBudgetPrint(b);
   else if (a === 'p' && c === 'print') html = vPrint(b);
   else if (a === 'p' && c === 'onset') html = vOnSet(b);
   else if (a === 'p' && c === 'wrap') html = vWrap(b);
