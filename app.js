@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.32 beta';
+const VERSION = '0.15.33 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -362,7 +362,7 @@ function teamText(s) {
   lines.push('«' + titleOf(s) + '»');
   if (s.date) lines.push(fmtDate(s.date, { wd: true }) + (s.call ? ' · ' + T('сбор', 'call') + ' ' + s.call : '') + (s.end ? ' · ' + T('до', 'till') + ' ' + s.end : ''));
   if (s.place || s.address) lines.push([s.place, s.address].filter(Boolean).join(', '));
-  if (s.timing.length) { lines.push(''); lines.push(T('Тайминг', 'Schedule') + ':'); sortedTiming(s).forEach((x) => lines.push(x.t + (x.t2 ? '–' + x.t2 : '') + ' — ' + x.w + (x.who ? ' (' + x.who + ')' : '') + (x.det ? '. ' + x.det : ''))); }
+  if (s.timing.length) { lines.push(''); lines.push(T('Расписание', 'Schedule') + ':'); sortedTiming(s).forEach((x) => lines.push(x.t + (x.t2 ? '–' + x.t2 : '') + ' — ' + x.w + (x.who ? ' (' + x.who + ')' : '') + (x.det ? '. ' + x.det : ''))); }
   if (s.team.length) { lines.push(''); lines.push(T('Команда', 'Team') + ':'); s.team.forEach((m) => lines.push(m.name + ' — ' + roleName(m.role) + (m.call ? ', ' + T('сбор', 'call') + ' ' + m.call : ''))); }
   if (s.modules.looks && s.looks.length) { lines.push(''); lines.push(T('Образы', 'Looks') + ':'); s.looks.forEach((l, i) => lines.push(pad(i + 1) + ' ' + (l.name || '') + (l.model ? ' — ' + l.model : '') + (l.mua ? ', ' + T('мейк', 'MUA') + ': ' + l.mua : ''))); }
   lines.push(''); lines.push(T('Собрано в SET', 'Made with SET'));
@@ -833,7 +833,7 @@ function vProject(id, tab) {
   if (s.src === 'own') { location.replace('#/own/' + s.id); return ''; }
   if (s.src === 'guest') return vGuest(s);
   tab = tab || 'main';
-  const tabs = [['main', T('Главное', 'Overview')]];
+  const tabs = [['main', T('Обзор', 'Overview')]];
   if (s.modules.mood !== false) tabs.push(['mood', T('Мудборд', 'Moodboard') + ((s.mood || []).length ? ' · ' + s.mood.length : '')]);
   if (s.modules.timing) tabs.push(['timing', T('Тайминг', 'Schedule')]);
   if (s.modules.team) tabs.push(['team', T('Команда', 'Team') + ' · ' + s.team.length]);
@@ -842,12 +842,12 @@ function vProject(id, tab) {
   if (!tabs.some(([key]) => key === tab)) tab = 'main';
   let h = '<div class="screen"><div class="top">' + backBtn('#/projects') + '<span class="kicker">' + esc(L() === 'en' ? KINDS[s.kind]?.en : KINDS[s.kind]?.ru) + '</span><button class="iconbtn" data-a="shootMenu" data-s="' + s.id + '" aria-label="' + T('Ещё', 'More') + '">⋯</button></div>';
   h += '<div class="col pad4" style="gap:4px"><span class="kicker">' + (s.demo ? T('Пример · ', 'Example · ') : '') + (s.date ? fmtDate(s.date, { wd: true }) + ' · ' + relDay(s.date) : T('дата не выбрана', 'no date yet')) + '</span><h1 style="font-size:40px">' + esc(titleOf(s)) + '</h1></div>';
-  h += '<nav class="project-tabs" aria-label="' + T('Разделы съёмки', 'Shoot sections') + '">' +
+  h += '<nav class="project-tabs" aria-label="' + T('Разделы проекта', 'Project sections') + '">' +
     tabs.map(([key, label]) => '<a href="#/p/' + esc(s.id) + '/' + key + '" data-a="selectProjectTab"' +
       (tab === key ? ' aria-current="page"' : '') + '>' + esc(label) + '</a>').join('') + '</nav>';
-  h += '<div class="project-actions"><button class="btn sm" data-a="shareTeam" data-s="' + esc(s.id) + '">' +
+  if (tab === 'main') h += '<div class="project-actions"><button class="btn sm" data-a="shareTeam" data-s="' + esc(s.id) + '">' +
     T('Поделиться с командой', 'Share with crew') + '</button>' +
-    (s.modules.print ? '<a class="btn sm soft" href="#/p/' + esc(s.id) + '/print">' + T('Вызывной лист', 'Call sheet') + '</a>' : '') + '</div>';
+    (s.modules.print ? '<a class="btn sm soft" href="#/p/' + esc(s.id) + '/print">' + T('Материалы для печати', 'Print materials') + '</a>' : '') + '</div>';
   h += tip({ main: 'project', mood: 'mood', timing: 'timing', team: 'team', looks: 'looks', budget: 'budget' }[tab]);
   if (tab === 'main') h += pMain(s);
   if (tab === 'timing') h += pTiming(s) + pTimingClear(s);
@@ -863,14 +863,13 @@ function vProject(id, tab) {
 function pMain(s) {
   const b = 'shoot:' + s.id;
   let h = '';
-  h += '<div class="card"><h3>'+T('Материалы проекта','Project materials')+'</h3><div class="grid2">'+(s.modules.mood!==false?'<a class="btn soft" href="#/p/'+esc(s.id)+'/mood">'+T('Мудборд','Moodboard')+' · '+(s.mood||[]).length+'</a>':'')+(s.modules.budget?'<a class="btn soft" href="#/p/'+esc(s.id)+'/budget">'+T('Смета','Budget')+' · '+money(budgetTotals(s).total)+currencySuffix(s.currency)+'</a>':'')+(s.modules.print?'<a class="btn soft" href="#/p/'+esc(s.id)+'/print">'+T('Материалы для печати','Print materials')+'</a>':'')+(s.modules.looks?'<a class="btn soft" href="#/p/'+esc(s.id)+'/looks">'+T('Карточки образов','Look cards')+'</a>':'')+'</div></div>';
   const hs = hints(s);
   if (hs.length) {
     hs.slice(0, 2).forEach((x) => { h += '<div class="hint"><span class="dot"></span><span class="grow">' + esc(x.text) + '</span>' + (x.act && x.act !== 'tab' ? '<button class="btn sm soft" data-a="' + x.act + '" data-x="' + esc(x.arg || '') + '" data-s="' + s.id + '">' + esc(x.label) + '</button>' : x.act === 'tab' && x.arg !== 'main' ? '<button class="btn sm soft" data-a="go" data-x="#/p/' + s.id + '/' + x.arg + '">' + esc(x.label) + '</button>' : '') + '</div>'; });
-    if (hs.length > 2) h += '<span class="tiny muted pad4">' + T('Ещё ' + (hs.length - 2) + ' — появятся, когда закроешь эти', (hs.length - 2) + ' more after these') + '</span>';
+
   }
-  h += '<div class="card"><div class="grid2">' + field(s.kind === 'personal' ? T('Клиент', 'Client') : T('Бренд / клиент', 'Brand / client'), inp(b + '.client', s.client, { r: true })) + field(T('Название проекта', 'Project name'), inp(b + '.what', s.what, { r: true })) + '</div>' +
-    field(T('Дата', 'Date'), inp(b + '.date', s.date, { type: 'date', r: true })) + calendarFields(s, false) + '<div class="grid2">' + field(T('Сбор', 'Call'), '<input class="inp mono" type="time" data-shoot-call="' + esc(s.id) + '" value="' + esc(s.call) + '">') + field(T('Окончание', 'End time'), inp(b + '.end', s.end, { type: 'time', r: true })) + '</div>' +
+  h += '<div class="card"><h3>'+T('Детали проекта','Project details')+'</h3><div class="grid2">' + field(s.kind === 'personal' ? T('Клиент', 'Client') : T('Бренд / клиент', 'Brand / client'), inp(b + '.client', s.client, { r: true })) + field(T('Название проекта', 'Project name'), inp(b + '.what', s.what, { r: true })) + '</div>' +
+    field(T('Дата', 'Date'), inp(b + '.date', s.date, { type: 'date', r: true })) + calendarFields(s, false) + '<div class="grid2">' + field(T('Время сбора', 'Call time'), '<input class="inp mono" type="time" data-shoot-call="' + esc(s.id) + '" value="' + esc(s.call) + '">') + field(T('Окончание', 'End time'), inp(b + '.end', s.end, { type: 'time', r: true })) + '</div>' +
     field(T('Место', 'Venue'), inp(b + '.place', s.place, { ph: T('Студия, локация', 'Studio, location') })) + field(T('Адрес', 'Address'), inp(b + '.address', s.address, { ph: T('Улица, дом, как пройти', 'Street, how to get in'), r: true })) + '</div>';
   const linked=S.shoots.filter(e=>e.src==='own'&&e.projectId===s.id).sort(sortByDate);
   h += '<div class="card"><h3>'+T('Личные дела по проекту','Personal project tasks')+'</h3>'+linked.map(e=>'<button class="li" data-a="editIncome" data-x="'+esc(e.id)+'"><span class="grow">'+esc(titleOf(e))+'</span><span class="tiny">'+esc(fmtDate(e.date))+'</span></button>').join('')+'<button class="btn soft" data-a="projectTask" data-s="'+esc(s.id)+'">'+T('Добавить дело','Add task')+'</button></div>';
