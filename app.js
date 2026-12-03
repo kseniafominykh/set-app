@@ -1,6 +1,6 @@
 'use strict';
 /* SET — beta. All data lives on this device (localStorage). */
-const VERSION = '0.15.37 beta';
+const VERSION = '0.15.38 beta';
 const APP_URL = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
 const KEY = 'set.v1';
 
@@ -773,7 +773,7 @@ function vToday() {
         '</h2>' + (s.address ? '<span class="small">' + esc(s.address) + '</span>' : '') + '</a>';
       return;
     }
-    h += '<div class="card glow-lemon" style="padding:22px"><span class="kicker">' + T('Сегодня', 'Today') + ' · ' + T('сбор', 'call') + ' ' + esc(s.call) + '</span><a href="#/p/' + esc(s.id) + '" style="color:inherit;text-decoration:none"><h2>' + esc(titleOf(s)) + '</h2></a><span class="small">' + esc([s.place, s.address].filter(Boolean).join(', ')) + '</span><div class="row"><a class="btn grow" href="#/p/' + s.id + '">'+T('Открыть проект','Open project')+'</a><a class="btn soft" href="#/p/' + s.id + '/onset">' + T('На площадке', 'On-set mode') + '</a><a class="btn ghost" href="#/p/' + s.id + '/print">' + T('Материалы для печати', 'Print materials') + '</a></div></div>';
+    h += '<div class="card glow-lemon" style="padding:22px"><span class="kicker">' + T('Сегодня', 'Today') + ' · ' + T('сбор', 'call') + ' ' + esc(s.call) + '</span><a href="#/p/' + esc(s.id) + '" style="color:inherit;text-decoration:none"><h2>' + esc(titleOf(s)) + '</h2></a><span class="small">' + esc([s.place, s.address].filter(Boolean).join(', ')) + '</span><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><a class="btn" style="grid-column:1/-1;min-width:0;white-space:normal;text-align:center" href="#/p/' + s.id + '">'+T('Открыть проект','Open project')+'</a><a class="btn soft" style="min-width:0;white-space:normal;text-align:center;padding:12px 8px;overflow-wrap:anywhere" href="#/p/' + s.id + '/onset">' + T('На площадке', 'On-set mode') + '</a><a class="btn ghost" style="min-width:0;white-space:normal;text-align:center;padding:12px 8px;overflow-wrap:anywhere" href="#/p/' + s.id + '/print">' + T('Материалы для печати', 'Print materials') + '</a></div></div>';
   });
   if (nextS && nextS.date !== t) {
     const dd = parseIso(nextS.date);
