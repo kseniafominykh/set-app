@@ -3,7 +3,7 @@ const {randomBytes,scrypt,timingSafeEqual,createHash}=require('node:crypto');
 const {promisify}=require('node:util');
 const derive=promisify(scrypt);
 const options={N:32768,r:8,p:3,maxmem:64*1024*1024};
-function validPassword(p){return typeof p==='string' && [...p].length>=15 && Buffer.byteLength(p)<=1024;}
+function validPassword(p){return typeof p==='string' && [...p].length>=8 && Buffer.byteLength(p)<=1024;}
 async function hashPassword(p){
  if(!validPassword(p))throw new Error('Invalid password length');
  const salt=randomBytes(16);
