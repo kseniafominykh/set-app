@@ -19,6 +19,7 @@ Proposed private 'Worked with' list from shared completed work. Show only permit
 Three-day trial remains founder preference. Historical records remain readable after expiry. New project creation gated by verified entitlements; invited participation and limited free features remain available. Exact paid capabilities, collaborator entitlement, store billing and trial eligibility require review before launch.
 
 ## Product boundaries
+Founder principle: SET saves people's time (экономить время человека), reducing organizational routine so people can focus on creative work. Evaluate features by time saved and added friction.
 No ads, sale of user data, manipulative engagement mechanisms. AI-assisted brief-to-project workflow is a future roadmap hypothesis, not a launch dependency. Analytics limited to justified product events with privacy controls.
 
 ## Integration gates
