@@ -22,3 +22,5 @@ test('invalid session does not query database',async()=>{
  assert.equal(await a.resolveSession(null,'bad'),null);
  await a.revokeSession(null,'bad');
 });
+
+test('eight characters accepted, seven rejected',async()=>{const h=await a.hashPassword('abcdefgh');assert.equal(await a.verifyPassword('abcdefgh',h),true);await assert.rejects(a.hashPassword('abcdefg'));});
