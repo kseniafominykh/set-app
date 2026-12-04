@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#F7F6F4"><title>SET — Account settings preview</title><link rel="stylesheet" href="styles.css"></head>
+<body><main id="app"><section class="screen" style="padding-bottom:calc(24px + var(--safe-b))">
+<header class="top"><a class="logo" href="auth-preview.html">set</a><button type="button" class="chip sm" id="lang">EN</button></header>
+<p class="mono tiny muted">SET / UI PREVIEW</p><h1 id="heading"></h1>
+<div class="card glow-sky"><h2 id="profile"></h2><span class="muted small">name@example.com</span></div>
+<div class="card tight" id="settings"></div>
+<div class="card tight" id="actions"></div>
+<p class="small muted" id="notice"></p>
+<dialog id="dialog" style="max-width:min(400px,90vw);border:1px solid var(--line);border-radius:24px;padding:24px;background:var(--paper);color:var(--ink)"><h2 id="dialog-title"></h2><p id="dialog-text"></p><button class="btn big" type="button" id="dialog-close"></button></dialog>
+</section></main>
+<script>
+'use strict';
+(()=>{let lang='ru';const $=id=>document.getElementById(id);
+const dict={
+ru:{heading:'Аккаунт',profile:'Мой профиль',notice:'Прототип. Реальные данные не изменяются. Выход и удаление аккаунта пока не подключены.',close:'Закрыть',items:[['Личные данные','Профессиональный профиль и контакты'],['Электронная почта','Изменение адреса потребует подтверждения'],['Пароль','Изменение пароля потребует проверки личности'],['Устройства и сессии','Просмотр активных входов и завершение других сессий'],['Уведомления','Напоминания о проектах, кастингах и задачах'],['Язык и валюта','Персональные настройки'],['Хранение данных','Статус синхронизации и экспорт'],['Подписка','Тариф и управление оплатой'],['Конфиденциальность','Политика и управление данными'],['Выйти из аккаунта','Перед выходом необходимо проверить синхронизацию. Данные в облаке сохраняются.'],['Удалить аккаунт','Потребуется подтверждение личности. Необходимо определить судьбу общих проектов, подписок и данных. В прототипе удаление не выполняется.']]},
+en:{heading:'Account',profile:'My profile',notice:'Preview only. No real data is changed. Sign-out and account deletion are not connected.',close:'Close',items:[['Personal details','Professional profile and contacts'],['Email','Changing your address requires verification'],['Password','Changing your password requires identity verification'],['Devices and sessions','Review active logins and end other sessions'],['Notifications','Project, casting and task reminders'],['Language and currency','Personal preferences'],['Data storage','Sync status and export'],['Subscription','Plan and billing'],['Privacy','Policy and data controls'],['Sign out','Sync must be checked before signing out. Cloud data is retained.'],['Delete account','Identity confirmation is required. Shared projects, subscriptions and data handling need explicit resolution. No deletion occurs in this preview.']]}
+};
+function render(){const t=dict[lang];document.documentElement.lang=lang;$('heading').textContent=t.heading;$('profile').textContent=t.profile;$('notice').textContent=t.notice;$('lang').textContent=lang==='ru'?'EN':'RU';$('dialog-close').textContent=t.close;for(const id of ['settings','actions'])$(id).replaceChildren();t.items.forEach(([title,desc],i)=>{const b=document.createElement('button');b.type='button';b.className='li';const label=document.createElement('span');label.className='grow';label.textContent=title;if(i===10)label.style.color='var(--red)';const arrow=document.createElement('span');arrow.textContent='›';arrow.setAttribute('aria-hidden','true');b.append(label,arrow);b.addEventListener('click',()=>{$('dialog-title').textContent=title;$('dialog-text').textContent=desc;$('dialog').showModal();});$(i<9?'settings':'actions').append(b);});}
+$('lang').addEventListener('click',()=>{lang=lang==='ru'?'en':'ru';render();});$('dialog-close').addEventListener('click',()=>$('dialog').close());render();
+})();
+</script></body></html>
