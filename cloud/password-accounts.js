@@ -8,7 +8,7 @@ const dummy='scrypt-v1:'+'0'.repeat(32)+':'+'0'.repeat(64);
 async function completePasswordAction(pool,{email,code,password,secret,action}){
  email=normalizeEmail(email);
  if(!email||typeof code!=='string'||!/^\d{6}$/.test(code)||!['register','reset'].includes(action))return null;
- if(typeof password!=='string'||[...password].length<15||Buffer.byteLength(password)>1024)return null;
+ if(typeof password!=='string'||[...password].length<8||Buffer.byteLength(password)>1024)return null;
  const db=await pool.connect();
  try{
   await db.query('BEGIN');
