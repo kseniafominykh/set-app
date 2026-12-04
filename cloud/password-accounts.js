@@ -51,6 +51,6 @@ function purposeSecret(secret,action){
  if(!Buffer.isBuffer(secret)||secret.length<32||!['register','reset'].includes(action))throw new Error('Invalid challenge configuration');
  return require('node:crypto').createHmac('sha256',secret).update('set-password:'+action).digest();
 }
-async function requestPasswordCode(db,args){return requestCode(db,{...args,secret:purposeSecret(args.secret,args.action)});}
+async function requestPasswordCode(db,args){return requestCode(db,{...args,secret:purposeSecret(args.secret,args.action),send:message=>args.send({...message,action:args.action})});}
 async function confirmPassword(pool,args){return completePasswordAction(pool,{...args,secret:purposeSecret(args.secret,args.action)});}
 module.exports={requestPasswordCode,confirmPassword,login};
