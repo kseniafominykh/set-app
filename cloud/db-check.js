@@ -18,7 +18,7 @@ async function main(){
  const support=await probe(host,port);
  console.log('PostgreSQL TLS:',support);
  if(support!=='supported')return;
- const db=new Client({host,port,database:process.env.DB_NAME,user:process.env.DB_USER,password:process.env.DB_PASSWORD,ssl:{rejectUnauthorized:true,...(process.env.DB_CA?{ca:process.env.DB_CA}:{})},connectionTimeoutMillis:5000,statement_timeout:5000});
+ const db=new Client({host,port,database:process.env.DB_NAME,user:process.env.DB_USER,password:process.env.DB_PASSWORD,ssl:require('./ca').sslOptions(),connectionTimeoutMillis:5000,statement_timeout:5000});
  try{
   await db.connect();
   const r=await db.query('SELECT ssl, version FROM pg_stat_ssl WHERE pid=pg_backend_pid()');
