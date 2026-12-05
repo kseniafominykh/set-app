@@ -13,14 +13,14 @@
  function lock(v){busy=v;for(const e of document.querySelectorAll('button,input,select,textarea'))e.disabled=v;if(!v)applyRights();}
  function applyRights(){const edit=details?.editable===true&&!conflict;for(const field of fields)$(field).disabled=!edit;$('save').disabled=!edit;$('reload').hidden=!conflict;for(const e of $('section-editors').querySelectorAll('input,button')){const d=rowDrafts.get(e.dataset.section);e.disabled=!d?.editable||d.conflict;}}
  function clear(){rowDrafts.clear();$('section-editors').replaceChildren();selected=null;details=null;dirty=false;conflict=false;for(const field of fields)$(field).value='';$('list').replaceChildren();$('sections').textContent='';}
- function error(e){if(e.code==='unauthorized'){clear();show('none');msg('Сессия завершилась. Войдите снова через Аккаунт.');}else if(e.code==='not_found'){clear();show('none');msg('Проект недоступен. Обновите страницу.');}else msg('Не удалось выполнить действие. Проверьте подключение и повторите попытку.');}
+ function error(e){if(e.code==='unauthorized'){clear();show('none');msg('Сессия завершилась. Войдите снова через Аккаунт.');}else if(e.code==='not_found'){clear();show('none');msg('Проект недоступен. Обновите страницу.');}else if(e.code==='invalid_input'||e.code==='invalid_section_data')msg('Проверьте заполнение полей, формат чисел и ссылок.');else msg('Не удалось выполнить действие. Проверьте подключение и повторите попытку.');}
  async function run(fn){if(busy)return;lock(true);try{await fn();}catch(e){error(e);}finally{lock(false);}}
  function renderRows(sections){
  const host=$('section-editors');host.replaceChildren();rowDrafts.clear();
  for(const s of sections){
- const configs={schedule:{key:'timing',title:'Тайминг',fields:[['t','Начало','time'],['t2','Конец','time'],['w','Действие','text'],['who','Ответственный','text'],['det','Детали','text']]},tasks:{key:'checklist',title:'Чек-лист',fields:[['text','Задача','text'],['done','Готово','checkbox']]},team:{key:'team',title:'Команда',fields:[['name','Имя','text'],['role','Роль','text'],['call','Время вызова','time']]}};
+ const configs={schedule:{key:'timing',title:'Тайминг',fields:[['t','Начало','time'],['t2','Конец','time'],['w','Действие','text'],['who','Ответственный','text'],['det','Детали','text']]},tasks:{key:'checklist',title:'Чек-лист',fields:[['text','Задача','text'],['done','Готово','checkbox']]},team:{key:'team',title:'Команда',fields:[['name','Имя','text'],['role','Роль','text'],['call','Время вызова','time'],['status','Статус','text']]},concept:{key:'mood',title:'Мудборд',defaults:{kind:'link'},fields:[['url','Ссылка на референс','url']]},looks:{key:'looks',title:'Образы',fields:[['name','Название','text'],['model','Модель','text'],['clothes','Одежда','text'],['makeup','Макияж','text'],['hair','Волосы','text'],['mua','Визажист','text'],['ref','Ссылка на референс','url'],['done','Готово','checkbox']]},budget:{key:'lines',title:'Смета',fields:[['sec','Категория','text'],['label','Статья расходов','text'],['desc','Описание','text'],['qty','Количество','decimal'],['unit','Единица','text'],['rate','Ставка','decimal'],['pay','Статус оплаты','text']]},materials:{key:'links',title:'Материалы',fields:[['label','Название материала','text'],['url','Ссылка на материал','url']]},postproduction:{title:'Постпродакшн',fields:[['rights','Права использования','text'],['deliver','Сдача материалов','text'],['retouch','Ретушь','text']]}};
  const cfg=configs[s.section];if(!cfg)continue;
- const d={...s,rows:structuredClone(s.data[cfg.key]||[]),dirty:false,conflict:false};rowDrafts.set(s.section,d);
+ const d={...s,rows:structuredClone(cfg.key?(s.data[cfg.key]||[]):[s.data]),dirty:false,conflict:false};rowDrafts.set(s.section,d);
  const box=document.createElement('section');box.className='stack';const title=document.createElement('h2');title.textContent=cfg.title+(s.editable?'':' · Только просмотр');box.append(title);
  const list=document.createElement('div');list.className='stack';box.append(list);
  function control(tag,type,label){const e=document.createElement(tag);e.type=type;e.dataset.section=s.section;e.setAttribute('aria-label',label);return e;}
@@ -29,15 +29,15 @@
  list.replaceChildren();
  for(const row of d.rows){
  const card=document.createElement('div');card.className='stack';
- for(const [key,label,type] of cfg.fields){const wrap=document.createElement('label');wrap.textContent=label;const inp=control('input',type,label);inp.className='inp';if(type==='checkbox')inp.checked=row[key]===true;else inp.value=row[key]||'';inp.addEventListener('input',()=>{row[key]=type==='checkbox'?inp.checked:inp.value;d.dirty=true;});wrap.append(inp);card.append(wrap);}
- if(d.editable)card.append(button('Удалить строку',()=>{if(busy||d.conflict)return;d.rows=d.rows.filter(x=>x!==row);d.dirty=true;draw();applyRights();}));
+ for(const [key,label,type] of cfg.fields){const wrap=document.createElement('label');wrap.textContent=label;const inp=control('input',type==='decimal'?'text':type,label);if(type==='decimal'){inp.inputMode='decimal';inp.maxLength=17;}inp.className='inp';if(type==='checkbox')inp.checked=row[key]===true;else inp.value=row[key]||'';inp.addEventListener('input',()=>{row[key]=type==='checkbox'?inp.checked:inp.value;d.dirty=true;});wrap.append(inp);card.append(wrap);}
+ if(d.editable&&cfg.key)card.append(button('Удалить строку',()=>{if(busy||d.conflict)return;d.rows=d.rows.filter(x=>x!==row);d.dirty=true;draw();applyRights();}));
  list.append(card);
  }
  }
  draw();
  if(s.editable){
- box.append(button('Добавить · '+cfg.title,()=>{if(busy||d.conflict||d.rows.length>=250)return;const row={id:crypto.randomUUID()};for(const [key,,type] of cfg.fields)row[key]=type==='checkbox'?false:'';d.rows.push(row);d.dirty=true;draw();applyRights();}));
- box.append(button('Сохранить · '+cfg.title,()=>run(async()=>{if(!d.dirty||d.conflict)return;try{const data={...d.data,[cfg.key]:d.rows};const r=await api.save(selected.id,s.section,d.revision,data);d.revision=r.revision;d.data=structuredClone(data);d.dirty=false;msg('Сохранено: '+cfg.title);}catch(e){if(e.code==='conflict'){d.conflict=true;msg('Раздел изменён на другом устройстве. Черновик оставлен на экране. Вернитесь к проектам после сохранения текста отдельно.');}else throw e;}})));
+ if(cfg.key)box.append(button('Добавить · '+cfg.title,()=>{if(busy||d.conflict||d.rows.length>=250)return;const row={id:crypto.randomUUID(),...cfg.defaults};for(const [key,,type] of cfg.fields)row[key]=type==='checkbox'?false:'';d.rows.push(row);d.dirty=true;draw();applyRights();}));
+ box.append(button('Сохранить · '+cfg.title,()=>run(async()=>{if(!d.dirty||d.conflict)return;try{const data=cfg.key?{...d.data,[cfg.key]:d.rows}:d.rows[0];const r=await api.save(selected.id,s.section,d.revision,data);d.revision=r.revision;d.data=structuredClone(data);d.dirty=false;msg('Сохранено: '+cfg.title);}catch(e){if(e.code==='conflict'){d.conflict=true;msg('Раздел изменён на другом устройстве. Черновик оставлен на экране. Вернитесь к проектам после сохранения текста отдельно.');}else throw e;}})));
  }
  host.append(box);
  }
