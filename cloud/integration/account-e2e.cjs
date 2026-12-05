@@ -69,7 +69,13 @@ async function run(){
  await page.getByRole('button',{name:/Workspace UI project/}).waitFor();
  await page.reload();
  await page.getByRole('button',{name:/Workspace UI project/}).click();
+ await page.locator('#details:not([hidden])').waitFor();
+ await page.waitForFunction(()=>document.querySelector('#client').value==='Workspace UI project');
  assert.equal(await page.locator('#client').inputValue(),'Workspace UI project');
+ assert.equal(await page.locator('#date').inputValue(),'2027-02-15');
+ const storedProject=await pool.query("SELECT data FROM set_app.project_sections WHERE section='details' AND data->>'client'=$1",['Workspace UI project']);
+ assert.equal(storedProject.rowCount,1);
+ assert.equal(storedProject.rows[0].data.date,'2027-02-15');
  await context.close();
  console.log('End-to-end account browser, HTTP API and PostgreSQL passed');
  }finally{if(browser)await browser.close();if(server)await new Promise(r=>server.close(r));await pool.end();}
