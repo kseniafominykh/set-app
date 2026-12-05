@@ -53,6 +53,20 @@ jobs:
   browser-acceptance:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: set_ci
+          POSTGRES_USER: set_ci
+          POSTGRES_PASSWORD: set_ci_disposable
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U set_ci -d set_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -67,3 +81,10 @@ jobs:
       - name: Check account interface
         working-directory: cloud
         run: node integration/account-browser.cjs
+      - name: Create ephemeral loopback test certificate
+        run: openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 -keyout /tmp/set-ci-key.pem -out /tmp/set-ci-cert.pem
+      - name: Check account end-to-end
+        working-directory: cloud
+        env:
+          SET_CI_DATABASE: 'yes'
+        run: node integration/account-e2e.cjs
