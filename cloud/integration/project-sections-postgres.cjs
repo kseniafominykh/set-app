@@ -8,6 +8,9 @@ const {readSections,writeSection,setPermissions}=require('../project-section-ser
 const {createInvite,acceptInvite}=require('../project-invites');
 const {removeMember}=require('../team-members');
 const {createSectionProject}=require('../project-create-draft');
+const {createProjectHandler}=require('../project-http-draft');
+const {issueSession}=require('../auth');
+const {Readable}=require('node:stream');
 async function run(){
  if(process.env.GITHUB_ACTIONS!=='true'||process.env.SET_CI_DATABASE!=='yes')throw Error('CI only');
  const pool=new Pool({host:'127.0.0.1',port:5432,database:'set_ci',user:'set_ci',password:'set_ci_disposable',connectionTimeoutMillis:5000});
@@ -70,6 +73,36 @@ async function run(){
  assert.equal(await readSections(pool,stylist,project),null);
  const personal=await pool.query("SELECT data FROM set_app.personal_projects WHERE account_id=$1 AND project_id=$2",[stylist,project]);
  assert.equal(personal.rows[0].data.note,'Private');
+ const origin='https://set.example';
+ const handler=createProjectHandler({pool,origin});
+ const ownerSession=await issueSession(pool,owner),observerSession=await issueSession(pool,observer);
+ async function request(url,method,session,data,requestOrigin=origin){
+ const req=Readable.from(data===undefined?[]:[Buffer.from(JSON.stringify(data))]);
+ Object.assign(req,{url,method,headers:{origin:requestOrigin,'content-type':'application/json',...(session?{cookie:'__Host-set_session='+session.token}:{})}});
+ const res={headersSent:false,writeHead(status,headers){this.status=status;this.headers=headers;this.headersSent=true;},end(raw){this.body=JSON.parse(raw);}};
+ assert.equal(await handler(req,res),true);return res;
+ }
+ assert.equal((await request('/api/projects','POST',null,{kind:'creative',currency:'RUB'})).status,401);
+ assert.equal((await request('/api/projects','POST',ownerSession,{kind:'creative',currency:'RUB'},'https://other.example')).status,403);
+ assert.equal((await request('/api/projects','POST',ownerSession,{kind:'creative',currency:'RUB',owner_id:outsider})).status,400);
+ const created=await request('/api/projects','POST',ownerSession,{kind:'creative',currency:'RUB'});
+ assert.equal(created.status,201);
+ const base='/api/projects/'+created.body.id;
+ assert.equal((await request(base,'GET',ownerSession)).body.sections.length,9);
+ assert.equal((await request(base,'GET',observerSession)).status,404);
+ await pool.query("INSERT INTO set_app.members(project_id,account_id,access_role) VALUES($1,$2,'participant')",[created.body.id,observer]);
+ assert.equal(await setPermissions(pool,owner,created.body.id,observer,'observer',{}),true);
+ const visible=await request(base,'GET',observerSession);
+ assert.deepEqual(visible.body.sections.map(x=>x.section),['details','schedule']);
+ const details=base+'/sections/details';
+ const first=await request(details,'PUT',ownerSession,{revision:'1',data:{client:'Studio',date:'2027-01-15'}});
+ assert.equal(first.status,200);assert.equal(first.body.revision,'2');
+ assert.equal((await request(details,'PUT',observerSession,{revision:'2',data:{client:'Forbidden'}})).status,404);
+ assert.equal((await request(details,'PUT',ownerSession,{revision:'2',data:{date:'2027-02-30'}})).status,400);
+ const stale=await request(details,'PUT',ownerSession,{revision:'1',data:{client:'Stale'}});
+ assert.equal(stale.status,409);assert.equal(stale.body.current.data.client,'Studio');
+ assert.equal((await request(base,'GET',ownerSession)).body.sections.find(x=>x.section==='details').data.client,'Studio');
+ console.log('Authenticated project HTTP contract passed');
  console.log('Project section access, independent edits, stale revision, revocation and private record retention passed');
  }finally{await pool.end();}
 }
