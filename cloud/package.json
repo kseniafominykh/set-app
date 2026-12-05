@@ -9,7 +9,8 @@
     "start": "node server.js",
     "prestart": "node -e \"if(process.env.DB_TLS==='true')require('node:child_process').execFileSync(process.execPath,['ca.js'],{stdio:'inherit'})\"",
     "db:status": "node schema-status.js",
-    "db:init": "SET_ALLOW_MIGRATIONS=yes node migrate.js && node schema-status.js"
+    "db:init": "SET_ALLOW_MIGRATIONS=yes node migrate.js && node schema-status.js",
+    "pilot:check": "node pilot-preflight.js && node schema-status.js"
   },
   "dependencies": {
     "pg": "8.16.3"
