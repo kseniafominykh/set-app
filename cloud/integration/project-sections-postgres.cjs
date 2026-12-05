@@ -17,8 +17,7 @@ async function run(){
  try{
  const identity=await pool.query("SELECT current_database() AS name,to_regnamespace('set_app') IS NOT NULL AS ready");
  assert.equal(identity.rows[0].name,'set_ci');assert.ok(identity.rows[0].ready);
- const raw=await fs.readFile(path.join(__dirname,'..','project-sections-schema-draft.sql'),'utf8');
- await pool.query(raw);
+ assert.equal((await pool.query("SELECT to_regclass('set_app.project_sections') IS NOT NULL AS ready")).rows[0].ready,true);
  const ids=[];
  for(const role of ['owner','stylist','producer','observer','outsider']){
  const r=await pool.query("INSERT INTO set_app.accounts(email,language,email_verified_at) VALUES($1,'ru',now()) RETURNING id",[role+'@sections.example.invalid']);ids.push(r.rows[0].id);
