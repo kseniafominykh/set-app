@@ -6,7 +6,7 @@ function createAccountFlow(client,onChange=()=>{}){
  async function run(fn){
   if(state.busy)return false;
   change({busy:true,error:null});
-  try{await fn();return true;}catch(e){change({error:e.code||'request_failed',...(e.code==='conflict'?{conflict:e.current}:{}),...(e.status===401?{screen:'login',profile:null,conflict:null}:{})});return false;}finally{change({busy:false});}
+  try{await fn();return true;}catch(e){change({error:e.code||'request_failed',...(e.code==='conflict'?{conflict:e.current}:{}),...(e.status===401&&state.screen==='profile'?{screen:'login',profile:null,conflict:null}:{})});return false;}finally{change({busy:false});}
  }
  async function load(){const p=await client.profile();change({screen:'profile',profile:p,conflict:null});}
  return {
