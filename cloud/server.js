@@ -8,7 +8,7 @@ const pool = keys.every(k=>process.env[k]) ? new Pool({
   host:process.env.DB_HOST, port:Number(process.env.DB_PORT), database:process.env.DB_NAME,
   user:process.env.DB_USER,password:process.env.DB_PASSWORD,
   max:2,connectionTimeoutMillis:4000,query_timeout:4000,statement_timeout:4000,
-  ssl:process.env.DB_TLS === 'true' ? {rejectUnauthorized:true, ...(process.env.DB_CA ? {ca:process.env.DB_CA} : {})} : false
+  ssl:process.env.DB_TLS === 'true' ? require('./ca').sslOptions() : false
 }) : null;
 if(pool) pool.on('error',()=>console.error('Database pool connection error'));
 let checking = null;
