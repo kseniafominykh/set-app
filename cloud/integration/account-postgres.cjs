@@ -4,6 +4,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {Pool}=require('pg');
 const {applyMigrations}=require('../migrate');
+const {inspectSchema}=require('../schema-status');
 const {requestPasswordCode,confirmPassword,login}=require('../password-accounts');
 const {resolveSession,revokeSession}=require('../auth');
 const {readProfile,writeProfile}=require('../private-sync');
@@ -18,7 +19,16 @@ async function run(){
  const names=(await fs.readdir(dir)).filter(n=>/^\d{3}_[a-z_]+\.sql$/.test(n)).sort();
  const client=await pool.connect();
  try{
+  const empty=await inspectSchema(client);
+  assert.equal(empty.ready,false);assert.equal(empty.applied,0);assert.equal(empty.missing.length,names.length);
   await applyMigrations(client);
+  const ready=await inspectSchema(client);
+  assert.equal(ready.ready,true);assert.equal(ready.applied,names.length);assert.equal(ready.tls,false);
+  await client.query('BEGIN');
+  try{
+   await client.query("UPDATE public.set_schema_migrations SET checksum='test-mismatch' WHERE name=$1",[names[0]]);
+   const mismatch=await inspectSchema(client);assert.equal(mismatch.ready,false);assert.deepEqual(mismatch.changed,[names[0]]);
+  }finally{await client.query('ROLLBACK');}
   const before=await client.query('SELECT name,checksum,applied_at FROM public.set_schema_migrations ORDER BY name');
   assert.deepEqual(before.rows.map(x=>x.name),names);
   await applyMigrations(client);
