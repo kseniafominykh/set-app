@@ -7,7 +7,7 @@ async function migrate(){
   if(process.env.SET_ALLOW_MIGRATIONS !== 'yes') throw new Error('Explicit migration authorization required');
   if(process.env.DB_TLS !== 'true') throw new Error('Verified database TLS required');
   for(const k of ['DB_HOST','DB_PORT','DB_NAME','DB_USER','DB_PASSWORD']) if(!process.env[k]) throw new Error('Missing database configuration');
-  const db=new Client({host:process.env.DB_HOST,port:Number(process.env.DB_PORT),database:process.env.DB_NAME,user:process.env.DB_USER,password:process.env.DB_PASSWORD,ssl:{rejectUnauthorized:true,...(process.env.DB_CA?{ca:process.env.DB_CA}:{})},connectionTimeoutMillis:5000,statement_timeout:30000});
+  const db=new Client({host:process.env.DB_HOST,port:Number(process.env.DB_PORT),database:process.env.DB_NAME,user:process.env.DB_USER,password:process.env.DB_PASSWORD,ssl:require('./ca').sslOptions(),connectionTimeoutMillis:5000,statement_timeout:30000});
   await db.connect();
   try{
     await db.query('SELECT pg_advisory_lock(73645101)');
