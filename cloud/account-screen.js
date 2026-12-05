@@ -38,6 +38,8 @@
   $('forgot').hidden=screen!=='login';
   $('forgot').disabled=!enabled;
   $('profile-panel').hidden=!profile;
+  $('workspace-link').hidden=!profile;
+  $('workspace-link').textContent=lang==='ru'?'Проекты':'Projects';
   $('profile-name').disabled=!enabled;
   $('save-profile').disabled=!enabled||!!s.conflict;
   $('reload-profile').hidden=!s.conflict;
