@@ -34,7 +34,7 @@
  }
  throw Object.assign(Error('workspace_limit'),{code:'workspace_limit'});
  }
- return Object.freeze({listPage,listAll,create:(kind,currency)=>request('/api/projects','POST',{kind,currency}),open:id=>request(projectPath(id)),save:(id,section,revision,data)=>{
+ return Object.freeze({listPage,listAll,team:id=>request(projectPath(id)+'/collaboration'),invite:(id,email)=>request(projectPath(id)+'/invite','POST',{email}),acceptInvite:token=>request('/api/invitations/accept','POST',{token}),permissions:(id,member,role,overrides)=>request(projectPath(id)+'/permissions','POST',{member,role,overrides}),crewRole:(id,member,role)=>request(projectPath(id)+'/crew-role','POST',{member,role}),removeMember:(id,member)=>request(projectPath(id)+'/remove-member','POST',{member}),revokeInvite:(id,inviteId)=>request(projectPath(id)+'/revoke-invite','POST',{id:inviteId}),create:(kind,currency)=>request('/api/projects','POST',{kind,currency}),open:id=>request(projectPath(id)),save:(id,section,revision,data)=>{
  if(!sections.includes(section))throw invalid();
  return request(projectPath(id)+'/sections/'+section,'PUT',{revision,data});
  }});
