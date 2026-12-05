@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const {Pool}=require('pg');
+const {applyMigrations}=require('../migrate');
 const {requestPasswordCode,confirmPassword,login}=require('../password-accounts');
 const {resolveSession,revokeSession}=require('../auth');
 const {readProfile,writeProfile}=require('../private-sync');
@@ -14,9 +15,19 @@ async function run(){
  const identity=await pool.query("SELECT current_database() AS name,inet_server_addr()::text AS address,to_regnamespace('set_app') IS NULL AS fresh");
  assert.equal(identity.rows[0].name,'set_ci');assert.ok(identity.rows[0].fresh);
  const dir=path.join(__dirname,'..','migrations');
- for(const name of (await fs.readdir(dir)).filter(n=>/^\d{3}_[a-z_]+\.sql$/.test(n)).sort()){
-  const client=await pool.connect();try{await client.query(await fs.readFile(path.join(dir,name),'utf8'));console.log('Migration passed:',name);}finally{client.release();}
- }
+ const names=(await fs.readdir(dir)).filter(n=>/^\d{3}_[a-z_]+\.sql$/.test(n)).sort();
+ const client=await pool.connect();
+ try{
+  await applyMigrations(client);
+  const before=await client.query('SELECT name,checksum,applied_at FROM public.set_schema_migrations ORDER BY name');
+  assert.deepEqual(before.rows.map(x=>x.name),names);
+  await applyMigrations(client);
+  const after=await client.query('SELECT name,checksum,applied_at FROM public.set_schema_migrations ORDER BY name');
+  assert.deepEqual(after.rows,before.rows);
+  assert.equal((await client.query("SELECT pg_try_advisory_lock(73645101) AS locked")).rows[0].locked,true);
+  await client.query('SELECT pg_advisory_unlock(73645101)');
+  console.log('Production migration engine and repeat execution passed');
+ }finally{client.release();}
  const email='account@example.invalid',secret=Buffer.alloc(32,9),password='test-password-123';
  let code;const send=async m=>{code=m.code;};
  await requestPasswordCode(pool,{email,language:'ru',action:'register',secret,send});
