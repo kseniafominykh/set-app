@@ -10,6 +10,18 @@ async function setCrewRole(db,actor,project,member,role){
  const r=await db.query("UPDATE set_app.members m SET crew_role=$4 FROM set_app.projects p WHERE p.id=$1 AND p.owner_id=$2 AND m.project_id=p.id AND m.account_id=$3 RETURNING m.account_id,m.crew_role",[project,actor,member,role.trim()]);
  return r.rows[0]||null;
 }
-module.exports={listTeam,setCrewRole};
-// Revocation is intentionally not exposed until invite acceptance, revocation
-// and member removal share a consistent transaction locking protocol.
+// Match the project-first lock order used by section writes and invite acceptance.
+async function removeMember(pool,actor,project,member){
+ if(actor===member)return false;
+ const db=await pool.connect();
+ try{
+ await db.query('BEGIN');
+ const p=await db.query('SELECT id FROM set_app.projects WHERE id=$1 AND owner_id=$2 FOR UPDATE',[project,actor]);
+ if(!p.rowCount){await db.query('COMMIT');return false;}
+ const m=await db.query('DELETE FROM set_app.members WHERE project_id=$1 AND account_id=$2 RETURNING account_id',[project,member]);
+ if(!m.rowCount){await db.query('COMMIT');return false;}
+ await db.query("UPDATE set_app.invitations i SET revoked_at=now() FROM set_app.accounts a WHERE a.id=$2 AND i.project_id=$1 AND i.intended_email=a.email AND i.accepted_at IS NULL AND i.revoked_at IS NULL",[project,member]);
+ await db.query('COMMIT');return true;
+ }catch(e){await db.query('ROLLBACK');throw e;}finally{db.release();}
+}
+module.exports={listTeam,setCrewRole,removeMember};
