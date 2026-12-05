@@ -1,6 +1,6 @@
 BEGIN;
 -- Empty cloud project store only. Never silently discard legacy project data.
-DO $ BEGIN IF EXISTS (SELECT 1 FROM set_app.projects) THEN RAISE EXCEPTION 'Existing projects require reviewed migration'; END IF; END $;
+DO $guard$ BEGIN IF EXISTS (SELECT 1 FROM set_app.projects) THEN RAISE EXCEPTION 'Existing projects require reviewed migration'; END IF; END; $guard$;
 ALTER TABLE set_app.members ADD COLUMN permission_preset text NOT NULL DEFAULT 'participant' CHECK(permission_preset IN ('coorganizer','participant','observer'));
 CREATE TABLE set_app.member_section_permissions (
  project_id uuid NOT NULL,
