@@ -50,6 +50,11 @@ jobs:
         env:
           SET_CI_DATABASE: 'yes'
         run: node integration/account-postgres.cjs
+      - name: Test project section permissions
+        working-directory: cloud
+        env:
+          SET_CI_DATABASE: 'yes'
+        run: node integration/project-sections-postgres.cjs
   browser-acceptance:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
