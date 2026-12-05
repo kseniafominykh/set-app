@@ -4,11 +4,11 @@ const {Pool} = require('pg');
 const port = Number(process.env.PORT || 8080);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid PORT');
 const keys = ['DB_HOST','DB_PORT','DB_NAME','DB_USER','DB_PASSWORD'];
-const pool = keys.every(k=>process.env[k]) ? new Pool({
+const pool = process.env.DB_TLS==='true' && keys.every(k=>process.env[k]) ? new Pool({
   host:process.env.DB_HOST, port:Number(process.env.DB_PORT), database:process.env.DB_NAME,
   user:process.env.DB_USER,password:process.env.DB_PASSWORD,
   max:2,connectionTimeoutMillis:4000,query_timeout:4000,statement_timeout:4000,
-  ssl:process.env.DB_TLS === 'true' ? require('./ca').sslOptions() : false
+  ssl:require('./ca').sslOptions()
 }) : null;
 if(pool) pool.on('error',()=>console.error('Database pool connection error'));
 let checking = null, pilot = null;
