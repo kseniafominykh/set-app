@@ -21,6 +21,6 @@ async function preparePilot(pool,env,inspect=inspectSchema){
  if(!pool)throw Error('Database unavailable');
  const db=await pool.connect();
  try{const status=await inspect(db);if(!status.ready||!status.tls)throw Error('Database not ready');}finally{db.release();}
- return createRouter({...config,pool,enableProjects:true,send:createMailTransport({apiKey:env.MAIL_API_KEY,fromEmail:env.MAIL_FROM_EMAIL}),limit:createAuthLimiter(pool,config.secret)});
+ return createRouter({...config,pool,enableProjects:true,enableCollaboration:env.SET_PILOT_COLLABORATION==='yes',send:createMailTransport({apiKey:env.MAIL_API_KEY,fromEmail:env.MAIL_FROM_EMAIL}),limit:createAuthLimiter(pool,config.secret)});
 }
 module.exports={readPilotConfig,preparePilot};
