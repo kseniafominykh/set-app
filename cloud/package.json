@@ -6,7 +6,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "prestart": "node -e \"if(process.env.DB_TLS==='true')require('node:child_process').execFileSync(process.execPath,['ca.js'],{stdio:'inherit'})\""
   },
   "dependencies": {
     "pg": "8.16.3"
