@@ -53,6 +53,23 @@ async function run(){
  return {p,saved,list};
  });
  assert.equal(workspace.p.status,201);assert.equal(workspace.saved.status,200);assert.equal(workspace.list.data.projects[0].details.client,'Browser project');
+ await page.locator('#workspace-link').click();
+ await page.waitForURL('**/workspace');
+ await page.getByRole('button',{name:/Browser project/}).waitFor();
+ await page.locator('#new').click();
+ await page.locator('#create button[type=submit]').click();
+ await page.locator('#index:not([hidden])').waitFor();
+ await page.getByRole('button',{name:'Проект Организатор',exact:true}).click();
+ await page.locator('#details:not([hidden])').waitFor();
+ await page.locator('#client').fill('Workspace UI project');
+ await page.locator('#date').fill('2027-02-15');
+ await page.locator('#save').click();
+ await page.getByText('Сохранено',{exact:true}).waitFor();
+ await page.locator('#back').click();
+ await page.getByRole('button',{name:/Workspace UI project/}).waitFor();
+ await page.reload();
+ await page.getByRole('button',{name:/Workspace UI project/}).click();
+ assert.equal(await page.locator('#client').inputValue(),'Workspace UI project');
  await context.close();
  console.log('End-to-end account browser, HTTP API and PostgreSQL passed');
  }finally{if(browser)await browser.close();if(server)await new Promise(r=>server.close(r));await pool.end();}
