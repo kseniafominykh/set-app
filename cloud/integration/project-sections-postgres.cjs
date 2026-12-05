@@ -7,6 +7,7 @@ const {sections}=require('../project-permissions-draft');
 const {readSections,writeSection,setPermissions}=require('../project-section-service-draft');
 const {createInvite,acceptInvite}=require('../project-invites');
 const {removeMember}=require('../team-members');
+const {createSectionProject}=require('../project-create-draft');
 async function run(){
  if(process.env.GITHUB_ACTIONS!=='true'||process.env.SET_CI_DATABASE!=='yes')throw Error('CI only');
  const pool=new Pool({host:'127.0.0.1',port:5432,database:'set_ci',user:'set_ci',password:'set_ci_disposable',connectionTimeoutMillis:5000});
@@ -20,10 +21,15 @@ async function run(){
  const r=await pool.query("INSERT INTO set_app.accounts(email,language,email_verified_at) VALUES($1,'ru',now()) RETURNING id",[role+'@sections.example.invalid']);ids.push(r.rows[0].id);
  }
  const [owner,stylist,producer,observer,outsider]=ids;
- const p=await pool.query("INSERT INTO set_app.projects(owner_id,kind,currency) VALUES($1,'creative','RUB') RETURNING id",[owner]);
- const project=p.rows[0].id;
+ const p=await createSectionProject(pool,owner,{kind:'creative',currency:'RUB'});
+ const project=p.id;
+ assert.equal(p.currency,'RUB');
+ const initialized=await readSections(pool,owner,project);
+ assert.equal(initialized.length,9);
+ assert.ok(initialized.every(x=>x.revision==='1'&&Object.keys(x.data).length===0));
+ await assert.rejects(createSectionProject(pool,owner,{kind:'invalid',currency:'RUB'}));
  for(const member of [stylist,producer,observer])await pool.query("INSERT INTO set_app.members(project_id,account_id,access_role) VALUES($1,$2,'participant')",[project,member]);
- for(const section of sections)await pool.query("INSERT INTO set_app.project_sections(project_id,section,data) VALUES($1,$2,$3)",[project,section,JSON.stringify({label:section})]);
+ for(const section of sections)await pool.query("UPDATE set_app.project_sections SET data=$3 WHERE project_id=$1 AND section=$2",[project,section,JSON.stringify({label:section})]);
  const validator=(section,data)=>{assert.ok(sections.includes(section));assert.deepEqual(Object.keys(data),['label']);assert.equal(typeof data.label,'string');return data;};
  const write=(actor,section,revision,label)=>writeSection(pool,actor,project,section,revision,{label},validator);
  assert.equal(await readSections(pool,outsider,project),null);
