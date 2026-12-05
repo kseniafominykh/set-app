@@ -4,6 +4,7 @@
  if(location.protocol!=='https:'||location.pathname!=='/workspace'||window.top!==window.self)return;
  const api=createSetProjectClient(),account=createSetAccountClient();
  let projects=[],selected=null,details=null,busy=false,dirty=false,conflict=false,uncertainCreate=false;
+ let collaboration=false;
  const rowDrafts=new Map();
  const hasDraft=()=>dirty||[...rowDrafts.values()].some(x=>x.dirty);
  const msg=v=>{$('message').textContent=v;};
@@ -12,7 +13,7 @@
  function show(id){for(const x of ['index','create','editor'])$(x).hidden=x!==id;}
  function lock(v){busy=v;for(const e of document.querySelectorAll('button,input,select,textarea'))e.disabled=v;if(!v)applyRights();}
  function applyRights(){const edit=details?.editable===true&&!conflict;for(const field of fields)$(field).disabled=!edit;$('save').disabled=!edit;$('reload').hidden=!conflict;for(const e of $('section-editors').querySelectorAll('input,button')){const d=rowDrafts.get(e.dataset.section);e.disabled=!d?.editable||d.conflict;}}
- function clear(){rowDrafts.clear();$('section-editors').replaceChildren();selected=null;details=null;dirty=false;conflict=false;for(const field of fields)$(field).value='';$('list').replaceChildren();$('sections').textContent='';}
+ function clear(){$('collaboration-panel').hidden=true;$('member-list').replaceChildren();$('invite-token').value='';$('invite-result').hidden=true;$('invite-email').value='';rowDrafts.clear();$('section-editors').replaceChildren();selected=null;details=null;dirty=false;conflict=false;for(const field of fields)$(field).value='';$('list').replaceChildren();$('sections').textContent='';}
  function error(e){if(e.code==='unauthorized'){clear();show('none');msg('Сессия завершилась. Войдите снова через Аккаунт.');}else if(e.code==='not_found'){clear();show('none');msg('Проект недоступен. Обновите страницу.');}else if(e.code==='invalid_input'||e.code==='invalid_section_data')msg('Проверьте заполнение полей, формат чисел и ссылок.');else msg('Не удалось выполнить действие. Проверьте подключение и повторите попытку.');}
  async function run(fn){if(busy)return;lock(true);try{await fn();}catch(e){error(e);}finally{lock(false);}}
  function renderRows(sections){
@@ -42,9 +43,29 @@
  host.append(box);
  }
  }
+ async function refreshTeam(){
+ const host=$('member-list');host.replaceChildren();
+ const team=await api.team(selected.id);
+ function el(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;}
+ function button(label,fn){const e=el('button',label);e.type='button';e.className='btn ghost';e.addEventListener('click',()=>run(fn));return e;}
+ function select(label,options,value){const l=el('label',label),s=el('select');s.className='inp';for(const [v,t] of options){const o=el('option',t);o.value=v;s.append(o);}s.value=value;l.append(s);return [l,s];}
+ for(const m of team.members){
+ const card=el('section');card.className='stack';card.append(el('strong',m.email));
+ const [roleLabel,role]=select('Тип доступа',[['participant','Участник'],['coorganizer','Соорганизатор'],['observer','Наблюдатель']],m.role);card.append(roleLabel);
+ const crewLabel=el('label','Профессиональная роль'),crew=el('input');crew.className='inp';crew.maxLength=100;crew.value=m.crew_role||'';crewLabel.append(crew);card.append(crewLabel);
+ card.append(button('Сохранить профессию',async()=>{await api.crewRole(selected.id,m.id,crew.value.trim());await refreshTeam();msg('Роль сохранена');}));
+ const grants={};
+ for(const [key,label] of Object.entries(sectionNames)){const [l,v]=select(label,[['','По умолчанию'],['hidden','Скрыто'],['view','Просмотр'],['edit','Редактирование']],m.overrides?.[key]||'');grants[key]=v;card.append(l);}
+ card.append(button('Сохранить доступ',async()=>{await api.permissions(selected.id,m.id,role.value,Object.fromEntries(Object.entries(grants).filter(([,v])=>v.value).map(([k,v])=>[k,v.value])));await refreshTeam();msg('Доступ обновлён');}));
+ card.append(button('Исключить участника',async()=>{if(!window.confirm('Закрыть доступ участника к проекту?'))return;await api.removeMember(selected.id,m.id);await refreshTeam();msg('Доступ закрыт');}));host.append(card);
+ }
+ for(const i of team.invites){const card=el('section');card.className='stack';card.append(el('p','Ожидает принятия: '+i.email));card.append(button('Отозвать приглашение',async()=>{await api.revokeInvite(selected.id,i.id);$('invite-token').value='';$('invite-result').hidden=true;await refreshTeam();msg('Приглашение отозвано');}));host.append(card);}
+ }
+ $('invite-form').addEventListener('submit',e=>{e.preventDefault();run(async()=>{const r=await api.invite(selected.id,$('invite-email').value.trim());$('invite-token').value=r.token;$('invite-result').hidden=false;$('invite-email').value='';await refreshTeam();msg('Приглашение создано. Передайте код лично. Письмо не отправлено.');});});
+ $('accept-invite').addEventListener('submit',e=>{e.preventDefault();run(async()=>{await api.acceptInvite($('invite-code').value.trim());$('invite-code').value='';await load();msg('Приглашение принято');});});
  function renderList(){const list=$('list');list.replaceChildren();for(const p of [...projects].sort((a,b)=>(a.details?.date||'9999').localeCompare(b.details?.date||'9999'))){const button=document.createElement('button');button.type='button';button.className='project-row';button.textContent=p.details?.client||p.details?.what||'Проект';const sub=document.createElement('span');sub.textContent=[p.details?.date,names[p.role]||'Участник',p.details?.status==='done'?'Завершён':''].filter(Boolean).join(' · ');button.append(sub);button.addEventListener('click',()=>run(()=>open(p)));list.append(button);}if(!projects.length)list.textContent='Пока нет проектов.';}
- async function load(){const next=await api.listAll();clear();projects=next;uncertainCreate=false;renderList();show('index');$('heading').textContent='Проекты';msg('');}
- async function open(p){const result=await api.open(p.id);selected=p;details=result.sections.find(s=>s.section==='details')||null;renderRows(result.sections);dirty=false;conflict=false;for(const field of fields)$(field).value=details?.data?.[field]||'';$('details').hidden=!details;$('role').textContent=names[p.role]||'Участник';$('sections').textContent='Доступные разделы: '+result.sections.map(s=>sectionNames[s.section]||s.section).join(', ');$('heading').textContent='Проект';show('editor');msg('');}
+ async function load(){const next=await api.listAll();clear();projects=next;uncertainCreate=false;renderList();show('index');$('accept-invite').hidden=!collaboration;$('heading').textContent='Проекты';msg('');}
+ async function open(p){const result=await api.open(p.id);selected=p;details=result.sections.find(s=>s.section==='details')||null;renderRows(result.sections);dirty=false;conflict=false;for(const field of fields)$(field).value=details?.data?.[field]||'';$('details').hidden=!details;$('role').textContent=names[p.role]||'Участник';$('sections').textContent='Доступные разделы: '+result.sections.map(s=>sectionNames[s.section]||s.section).join(', ');$('heading').textContent='Проект';show('editor');msg('');$('collaboration-panel').hidden=!(collaboration&&p.role==='owner');if(!$('collaboration-panel').hidden)await refreshTeam();}
  $('new').addEventListener('click',()=>{if(!busy&&!uncertainCreate){show('create');msg('');}});
  $('cancel').addEventListener('click',()=>{show('index');msg('');});
  $('refresh').addEventListener('click',()=>run(load));
@@ -54,5 +75,5 @@
  $('details').addEventListener('submit',e=>{e.preventDefault();run(async()=>{if(!details||details.editable!==true||conflict)return;const data={...details.data};for(const field of fields)data[field]=$(field).value;try{const r=await api.save(selected.id,'details',details.revision,data);details={...details,data,revision:r.revision};dirty=false;msg('Сохранено');}catch(err){if(err.code==='conflict'){conflict=true;msg('Проект изменён на другом устройстве. Ваш текст сохранён в полях. Скопируйте его перед загрузкой новой версии.');}else throw err;}});});
  $('reload').addEventListener('click',()=>{if(window.confirm('Заменить все несохранённые изменения сохранённой версией?'))run(()=>open(selected));});
  window.addEventListener('beforeunload',e=>{if(hasDraft()){e.preventDefault();e.returnValue='';}});
- run(async()=>{await account.session();await load();});
+ run(async()=>{await account.session();const r=await fetch('/api/account-capability',{cache:'no-store',credentials:'same-origin'});if(r.ok){const c=await r.json();collaboration=c.collaboration===true;}await load();});
 })();
