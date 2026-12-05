@@ -15,8 +15,8 @@ async function body(req){
 }
 function token(req){return /(?:^|;\s*)__Host-set_session=([A-Za-z0-9_-]{43})(?:;|$)/.exec(req.headers.cookie||'')?.[1]||'';}
 function cookie(value,age){return '__Host-set_session='+value+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+age;}
-function createAuthHandler({pool,secret,origin,send,limit}){
- if(!pool||!Buffer.isBuffer(secret)||secret.length<32||typeof send!=='function'||typeof limit!=='function'||!origin||new URL(origin).origin!==origin||!origin.startsWith('https://'))throw new Error('Incomplete auth configuration');
+function createAuthHandler({pool,secret,origin,send,limit,allowEmail=()=>true}){
+ if(!pool||!Buffer.isBuffer(secret)||secret.length<32||typeof send!=='function'||typeof limit!=='function'||typeof allowEmail!=='function'||!origin||new URL(origin).origin!==origin||!origin.startsWith('https://'))throw new Error('Incomplete auth configuration');
  let active=0;
  return async function(req,res){
   const route=req.url;
@@ -35,6 +35,7 @@ function createAuthHandler({pool,secret,origin,send,limit}){
    let data;try{data=await body(req);}catch{if(!res.destroyed)reply(res,400,{error:'invalid_body'});return true;}
    const email=normalizeEmail(data.email);
    if(!email){reply(res,400,{error:'invalid_input'});return true;}
+   if(!allowEmail(email)){reply(res,403,{error:'access_restricted'});return true;}
    if(!await limit({scope:'email',route,email})){reply(res,429,{error:'try_later'});return true;}
    if(route==='/api/auth/code'){
     if(!['register','reset'].includes(data.action)){reply(res,400,{error:'invalid_input'});return true;}
