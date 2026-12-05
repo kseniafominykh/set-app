@@ -1,0 +1,42 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const {Pool}=require('pg');
+const {requestPasswordCode,confirmPassword,login}=require('../password-accounts');
+const {resolveSession,revokeSession}=require('../auth');
+const {readProfile,writeProfile}=require('../private-sync');
+async function run(){
+ if(process.env.GITHUB_ACTIONS!=='true'||process.env.SET_CI_DATABASE!=='yes')throw Error('CI only');
+ // Intentionally fixed local disposable database. Never consume production DB variables.
+ const pool=new Pool({host:'127.0.0.1',port:5432,database:'set_ci',user:'set_ci',password:'set_ci_disposable',connectionTimeoutMillis:5000});
+ try{
+ const identity=await pool.query("SELECT current_database() AS name,inet_server_addr()::text AS address,to_regnamespace('set_app') IS NULL AS fresh");
+ assert.equal(identity.rows[0].name,'set_ci');assert.ok(identity.rows[0].fresh);
+ const dir=path.join(__dirname,'..','migrations');
+ for(const name of (await fs.readdir(dir)).filter(n=>/^\d{3}_[a-z_]+\.sql$/.test(n)).sort()){
+  const client=await pool.connect();try{await client.query(await fs.readFile(path.join(dir,name),'utf8'));console.log('Migration passed:',name);}finally{client.release();}
+ }
+ const email='account@example.invalid',secret=Buffer.alloc(32,9),password='test-password-123';
+ let code;const send=async m=>{code=m.code;};
+ await requestPasswordCode(pool,{email,language:'ru',action:'register',secret,send});
+ const account=await confirmPassword(pool,{email,code,password,secret,action:'register'});
+ assert.ok(account);assert.equal((await resolveSession(pool,account.token)).id,account.accountId);
+ assert.equal(await confirmPassword(pool,{email,code,password,secret,action:'register'}),null);
+ assert.equal((await readProfile(pool,account.accountId)).revision,'1');
+ assert.equal((await writeProfile(pool,account.accountId,'1',{name:'Test'})).ok,true);
+ assert.equal((await writeProfile(pool,account.accountId,'1',{name:'Stale'})).reason,'conflict');
+ await revokeSession(pool,account.token);
+ assert.equal(await resolveSession(pool,account.token),null);
+ const again=await login(pool,{email,password});
+ assert.equal((await readProfile(pool,again.accountId)).data.name,'Test');
+ await pool.query("UPDATE set_app.email_challenges SET issued_at=now()-interval '61 seconds' WHERE email=$1",[email]);
+ await requestPasswordCode(pool,{email,language:'ru',action:'reset',secret,send});
+ const reset=await confirmPassword(pool,{email,code,password:'new-password-123',secret,action:'reset'});
+ assert.ok(reset);assert.equal(await resolveSession(pool,again.token),null);
+ assert.equal(await login(pool,{email,password}),null);
+ assert.ok(await login(pool,{email,password:'new-password-123'}));
+ console.log('PostgreSQL account lifecycle passed');
+ }finally{await pool.end();}
+}
+run().catch(e=>{console.error(e);process.exitCode=1;});
