@@ -35,7 +35,7 @@ server.listen(port,'0.0.0.0',()=>{
  if(!connected){console.error('Closed pilot unavailable: database connection');return;}
  try{
  const router=await require('./pilot-config').preparePilot(pool,process.env);
- pilot=await require('./pilot-web').preparePilotWeb(router);
+ pilot=await require('./pilot-web').preparePilotWeb(router,{collaboration:process.env.SET_PILOT_COLLABORATION==='yes'});
  console.info('Closed pilot ready');
  }catch{console.error('Closed pilot unavailable: configuration or schema');}
  })();
