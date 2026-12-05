@@ -22,7 +22,7 @@ async function readSections(pool,actor,project){
  const a=await access(db,actor,project);if(!a)return null;
  const allowed=sections.filter(section=>canAccess({...a,section,action:'view'}));
  const r=await db.query('SELECT section,data,revision::text AS revision FROM set_app.project_sections WHERE project_id=$1 AND section=ANY($2::text[]) ORDER BY section',[project,allowed]);
- return r.rows;
+ return r.rows.map(row=>({...row,editable:canAccess({...a,section:row.section,action:'edit'})}));
  });
 }
 async function writeSection(pool,actor,project,section,revision,data,validateSection){
