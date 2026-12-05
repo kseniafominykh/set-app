@@ -50,3 +50,20 @@ jobs:
         env:
           SET_CI_DATABASE: 'yes'
         run: node integration/account-postgres.cjs
+  browser-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install browser test dependency
+        working-directory: cloud
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.58.2
+      - name: Install Chromium
+        working-directory: cloud
+        run: npx playwright install --with-deps chromium
+      - name: Check account interface
+        working-directory: cloud
+        run: node integration/account-browser.cjs
